@@ -20,6 +20,7 @@ from django.urls import include, path
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('app.auth.urls')),
+    path('dashboard/', include('app.core.urls')),
     
     #extensão de reload automático do navegador
     path('__reload__/', include('django_browser_reload.urls')),
