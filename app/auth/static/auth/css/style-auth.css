@@ -1,0 +1,231 @@
+:root {
+    --bg-color: #ffffff;
+    --card-bg: #ffffff;
+    --border-color: #e2e8f0;
+    --input-border: #cbd5e1;
+    --text-main: #000000;
+    --text-muted: #64748b;
+    --text-placeholder: #94a3b8;
+    --error-bg: #fef2f2;
+    --error-border: #fca5a5;
+    --error-text: #ef4444;
+}
+
+html,
+body {
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--bg-color);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Split Layout Container */
+.split-container {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+}
+
+/* Left Side: Form (50% width) */
+main.left-side {
+    width: 50%;
+    background-color: var(--bg-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem;
+    position: relative;
+    height: 100%;
+}
+
+/* Login Card */
+.login-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 3rem;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.login-header h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 2rem;
+    letter-spacing: -0.02em;
+}
+
+/* Form Groups & Inputs */
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.form-group label {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.form-group input {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    border: 2px solid var(--text-main);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    outline: none;
+    transition: all 0.2s ease;
+    font-weight: 500;
+}
+
+.form-group input::placeholder {
+    color: var(--text-placeholder);
+    font-weight: 400;
+}
+
+.form-group input:focus {
+    background-color: #fafafa;
+}
+
+/* Submit Button & Container */
+.btn-submit-container {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1rem;
+}
+
+.btn-submit {
+    width: 56px;
+    height: 56px;
+    border: 2px solid var(--text-main);
+    border-radius: 8px;
+    background-color: var(--text-main);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-submit:hover {
+    background-color: #ffffff;
+    color: var(--text-main);
+}
+
+.btn-submit svg {
+    stroke: currentColor;
+    stroke-width: 2.5;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Error Banner */
+.error-banner {
+    background-color: var(--error-bg);
+    border: 1px solid var(--error-border);
+    color: var(--error-text);
+    padding: 1rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+    font-weight: 500;
+}
+
+/* Right Side: Image fullscreen (50% width) */
+aside.right-side {
+    width: 50%;
+    height: 100%;
+    position: relative;
+}
+
+/* Header/Navbar acima da imagem com Blur */
+.navbar {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 100%;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 3.5rem;
+    z-index: 10;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.navbar .logo {
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text-main);
+    line-height: 1;
+}
+
+.image-container {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+/* Image ocupando todo o espaço da direita */
+.image-fullscreen {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Responsive Design */
+@media (max-width: 900px) {
+    html,
+    body {
+        overflow: auto;
+        height: auto;
+    }
+
+    .split-container {
+        flex-direction: column;
+        height: auto;
+    }
+
+    main.left-side {
+        width: 100%;
+        padding: 3rem 2rem;
+    }
+
+    aside.right-side {
+        width: 100%;
+        height: 400px;
+    }
+
+    .navbar {
+        position: static;
+        width: 100%;
+        justify-content: center;
+        padding: 1.5rem 0;
+        background: #ffffff;
+        backdrop-filter: none;
+    }
+}
