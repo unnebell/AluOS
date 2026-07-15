@@ -1,0 +1,260 @@
+:root {
+    --bg-color: #f8fafc;
+    --card-bg: #ffffff;
+    --border-color: #e2e8f0;
+    --text-main: #000000;
+    --text-muted: #64748b;
+    --primary-color: #6366f1;
+    --primary-hover: #4f46e5;
+    --danger-bg: #fef2f2;
+    --danger-text: #ef4444;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    overflow-x: hidden;
+}
+
+/* Sidebar vertical compacta */
+.sidebar {
+    width: 72px;
+    background-color: #ffffff;
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.5rem 14px;
+    position: fixed;
+    height: 100vh;
+    left: 0;
+    top: 0;
+    z-index: 100;
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+
+.sidebar.expanded {
+    width: 230px;
+}
+
+/* Hamburger / Close Button reduzido */
+.menu-toggle {
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--text-main);
+    border-radius: 8px;
+    background: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin-bottom: 2.5rem;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.menu-toggle i {
+    font-size: 1.2rem;
+    color: var(--text-main);
+}
+
+/* Navigation Links */
+.nav-links {
+    list-style: none;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    flex-grow: 1;
+}
+
+.nav-item {
+    width: 100%;
+    display: flex;
+    justify-content: flex-start;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    text-decoration: none;
+    color: var(--text-main);
+    width: 100%;
+    position: relative;
+}
+
+/* Caixa de Ícone Quadrada de 40px */
+.icon-box {
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--text-main);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #ffffff;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.nav-link:hover .icon-box, 
+.nav-link.active .icon-box {
+    background-color: var(--text-main);
+    color: #ffffff;
+}
+
+.icon-box i {
+    font-size: 1.1rem;
+}
+
+/* Label de Navegação menor que expande para o lado */
+.nav-label {
+    font-size: 0.95rem;
+    font-weight: 700;
+    opacity: 0;
+    position: absolute;
+    left: 56px;
+    transform: translateX(-15px);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+    visibility: hidden;
+}
+
+.sidebar.expanded .nav-label {
+    opacity: 1;
+    transform: translateX(0);
+    visibility: visible;
+}
+
+/* Logout Form & Button */
+.logout-form {
+    width: 100%;
+    display: flex;
+    justify-content: flex-start;
+    margin-top: auto;
+}
+
+.btn-logout {
+    background: none;
+    border: none;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    text-decoration: none;
+    color: var(--danger-text);
+    width: 100%;
+    cursor: pointer;
+    position: relative;
+}
+
+/* Caixa de Ícone de Logout de 40px */
+.logout-icon-box {
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--danger-text);
+    border-radius: 8px;
+    background-color: var(--danger-bg);
+    color: var(--danger-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.btn-logout:hover .logout-icon-box {
+    background-color: var(--danger-text);
+    color: #ffffff;
+}
+
+.logout-icon-box i {
+    font-size: 1.1rem;
+}
+
+.logout-label {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--danger-text);
+    opacity: 0;
+    position: absolute;
+    left: 56px;
+    transform: translateX(-15px);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    white-space: nowrap;
+    visibility: hidden;
+}
+
+.sidebar.expanded .logout-label {
+    opacity: 1;
+    transform: translateX(0);
+    visibility: visible;
+}
+
+/* Main Content Container */
+.main-content {
+    margin-left: 72px;
+    flex-grow: 1;
+    padding: 3rem 4rem;
+    transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    max-width: 1200px;
+    width: calc(100vw - 72px);
+}
+
+body.sidebar-expanded-body .main-content {
+    margin-left: 230px;
+    width: calc(100vw - 230px);
+}
+
+/* Header Area Minimalista */
+.header {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 3.5rem;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1.2rem;
+}
+
+.logo-brand {
+    font-size: 2.2rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text-main);
+}
+
+#brandLogoLink {
+    text-decoration: none;
+}
+
+/* Responsividade de layout comum */
+@media (max-width: 768px) {
+    .sidebar {
+        width: 60px;
+    }
+
+    .sidebar.expanded {
+        width: 180px;
+    }
+
+    .main-content {
+        margin-left: 60px;
+        padding: 2rem;
+        width: calc(100vw - 60px);
+    }
+
+    body.sidebar-expanded-body .main-content {
+        margin-left: 180px;
+        width: calc(100vw - 180px);
+    }
+}

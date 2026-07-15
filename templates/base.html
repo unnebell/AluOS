@@ -1,0 +1,94 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AluOS{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Folhas de Estilo Comuns -->
+    <link rel="stylesheet" href="{% static 'css/global.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Barra de navegação vertical à esquerda -->
+    <nav class="sidebar" id="sidebar" aria-label="Menu de Navegação Principal">
+        <!-- Hamburger Menu para Acessibilidade -->
+        <button class="menu-toggle" id="menuToggle" aria-label="Alternar Menu" aria-expanded="false"
+            aria-controls="sidebar">
+            <i class="bi bi-list" id="toggleIcon" aria-hidden="true"></i>
+        </button>
+
+        <!-- Links de Navegação -->
+        <ul class="nav-links">
+            <li class="nav-item">
+                <a href="{% url 'dashboard' %}" class="nav-link active" title="Dashboard">
+                    <span class="icon-box"><i class="bi bi-speedometer2" aria-hidden="true"></i></span>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="clientes.html" class="nav-link" title="Clientes">
+                    <span class="icon-box"><i class="bi bi-people" aria-hidden="true"></i></span>
+                    <span class="nav-label">Clientes</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="produtos.html" class="nav-link" title="Produtos">
+                    <span class="icon-box"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
+                    <span class="nav-label">Produtos</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="movimentacao.html" class="nav-link" title="Movimentação">
+                    <span class="icon-box"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></span>
+                    <span class="nav-label">Movimentação</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="ordem_servico.html" class="nav-link" title="Ordem de Serviço">
+                    <span class="icon-box"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
+                    <span class="nav-label">Ordem de Serviço</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="configuracoes.html" class="nav-link" title="Configurações">
+                    <span class="icon-box"><i class="bi bi-gear" aria-hidden="true"></i></span>
+                    <span class="nav-label">Configurações</span>
+                </a>
+            </li>
+        </ul>
+
+        <!-- Botão de Sair -->
+        <form class="logout-form" method="GET" action="login.html">
+            <button type="submit" class="btn-logout" title="Sair" aria-label="Sair do sistema">
+                <span class="logout-icon-box"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></span>
+                <span class="logout-label">Sair</span>
+            </button>
+        </form>
+    </nav>
+
+    <!-- Área de Conteúdo Principal das páginas filhas -->
+    <main class="main-content">
+        <!-- Cabeçalho Principal (comum) -->
+        <header class="header">
+            <a href="{% url 'dashboard' %}" id="brandLogoLink" aria-label="AluOS Home">
+                <div class="logo-brand">AluOS</div>
+            </a>
+        </header>
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Script de Expansão da Sidebar -->
+    <script src="{% static 'core/js/script-dashboard.js' %}" defer></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
