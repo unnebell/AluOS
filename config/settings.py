@@ -72,9 +72,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     
-    #apps
-    'app.auth.apps.AuthConfig',
-    
     #extensões
     'django_watchfiles',
     'django_browser_reload',
