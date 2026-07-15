@@ -75,6 +75,11 @@ INSTALLED_APPS = [
     #apps
     'app.auth.apps.AuthConfig',
     'app.core.apps.CoreConfig',
+    'app.clientes.apps.ClientesConfig',
+    'app.produtos.apps.ProdutosConfig',
+    'app.movimentacao.apps.MovimentacaoConfig',
+    'app.ordem_servico.apps.OrdemServicoConfig',
+    'app.configuracoes.apps.ConfiguracoesConfig',
     
     #extensões
     'django_watchfiles',

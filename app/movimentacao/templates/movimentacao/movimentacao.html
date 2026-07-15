@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Movimentação - AluOS{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'core/css/style-dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+    <!-- Seção de Movimentação -->
+    <section class="chart-card">
+        <h2 class="chart-title">Movimentação</h2>
+        <p class="chart-description">Controle de entrada, saída e transferências financeiras ou de materiais.</p>
+        <div class="chart-placeholder">
+            Módulo de Movimentação em desenvolvimento...
+        </div>
+    </section>
+{% endblock %}

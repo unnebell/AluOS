@@ -21,6 +21,11 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('app.auth.urls')),
     path('dashboard/', include('app.core.urls')),
+    path('clientes/', include('app.clientes.urls')),
+    path('produtos/', include('app.produtos.urls')),
+    path('movimentacao/', include('app.movimentacao.urls')),
+    path('ordem-servico/', include('app.ordem_servico.urls')),
+    path('configuracoes/', include('app.configuracoes.urls')),
     
     #extensão de reload automático do navegador
     path('__reload__/', include('django_browser_reload.urls')),

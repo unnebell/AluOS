@@ -28,37 +28,37 @@
         <!-- Links de Navegação -->
         <ul class="nav-links">
             <li class="nav-item">
-                <a href="{% url 'dashboard' %}" class="nav-link active" title="Dashboard">
+                <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" title="Dashboard">
                     <span class="icon-box"><i class="bi bi-speedometer2" aria-hidden="true"></i></span>
                     <span class="nav-label">Dashboard</span>
                 </a>
             </li>
             <li class="nav-item">
-                <a href="clientes.html" class="nav-link" title="Clientes">
+                <a href="{% url 'clientes' %}" class="nav-link {% if request.resolver_match.url_name == 'clientes' %}active{% endif %}" title="Clientes">
                     <span class="icon-box"><i class="bi bi-people" aria-hidden="true"></i></span>
                     <span class="nav-label">Clientes</span>
                 </a>
             </li>
             <li class="nav-item">
-                <a href="produtos.html" class="nav-link" title="Produtos">
+                <a href="{% url 'produtos' %}" class="nav-link {% if request.resolver_match.url_name == 'produtos' %}active{% endif %}" title="Produtos">
                     <span class="icon-box"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
                     <span class="nav-label">Produtos</span>
                 </a>
             </li>
             <li class="nav-item">
-                <a href="movimentacao.html" class="nav-link" title="Movimentação">
+                <a href="{% url 'movimentacao' %}" class="nav-link {% if request.resolver_match.url_name == 'movimentacao' %}active{% endif %}" title="Movimentação">
                     <span class="icon-box"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></span>
                     <span class="nav-label">Movimentação</span>
                 </a>
             </li>
             <li class="nav-item">
-                <a href="ordem_servico.html" class="nav-link" title="Ordem de Serviço">
+                <a href="{% url 'ordem_servico' %}" class="nav-link {% if request.resolver_match.url_name == 'ordem_servico' %}active{% endif %}" title="Ordem de Serviço">
                     <span class="icon-box"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
                     <span class="nav-label">Ordem de Serviço</span>
                 </a>
             </li>
             <li class="nav-item">
-                <a href="configuracoes.html" class="nav-link" title="Configurações">
+                <a href="{% url 'configuracoes' %}" class="nav-link {% if request.resolver_match.url_name == 'configuracoes' %}active{% endif %}" title="Configurações">
                     <span class="icon-box"><i class="bi bi-gear" aria-hidden="true"></i></span>
                     <span class="nav-label">Configurações</span>
                 </a>
