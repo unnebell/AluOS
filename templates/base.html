@@ -66,7 +66,8 @@
         </ul>
 
         <!-- Botão de Sair -->
-        <form class="logout-form" method="GET" action="login.html">
+        <form class="logout-form" id="logoutForm" method="GET" action="{% url 'logout' %}">
+            {% csrf_token %}
             <button type="submit" class="btn-logout" title="Sair" aria-label="Sair do sistema">
                 <span class="logout-icon-box"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></span>
                 <span class="logout-label">Sair</span>
@@ -87,8 +88,59 @@
         {% endblock %}
     </main>
 
+    <!-- Toast de Confirmação de Logout -->
+    <div id="logout-confirm-toast" style="display: none; position: fixed; bottom: 20px; left: 80px; height: 48px; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 0 1.25rem; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.1); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); z-index: 9999; align-items: center; gap: 1rem; color: #000000; font-family: 'Outfit', sans-serif;">
+        <span style="font-weight: 600; font-size: 0.9rem; white-space: nowrap;">Deseja realmente sair?</span>
+        <div style="display: flex; gap: 0.35rem; height: 30px;">
+            <button id="confirmLogoutYes" style="background: #ef4444; color: white; border: none; padding: 0 0.75rem; border-radius: 6px; font-weight: 600; font-size: 0.8rem; cursor: pointer; transition: background-color 0.2s; height: 100%; display: flex; align-items: center; justify-content: center;">Sim</button>
+            <button id="confirmLogoutNo" style="background: rgba(0, 0, 0, 0.05); color: #000000; border: 1px solid rgba(0, 0, 0, 0.1); padding: 0 0.75rem; border-radius: 6px; font-weight: 600; font-size: 0.8rem; cursor: pointer; transition: background-color 0.2s; height: 100%; display: flex; align-items: center; justify-content: center;">Não</button>
+        </div>
+    </div>
+
+    <!-- Toast / Notificação de Logout -->
+    <div id="logout-overlay" style="display: none; position: fixed; bottom: 20px; left: 80px; height: 48px; background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 0 1.25rem; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.1); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); z-index: 9999; align-items: center; gap: 0.6rem; color: #000000; font-family: 'Outfit', sans-serif;">
+        <div class="custom-spinner" style="width: 16px; height: 16px; border: 2px solid rgba(0,0,0,0.15); border-top-color: #000000; border-radius: 50%; animation: spin 1s linear infinite; flex-shrink: 0;"></div>
+        <style>
+            @keyframes spin {
+                to { transform: rotate(360deg); }
+            }
+        </style>
+        <span style="font-weight: 600; font-size: 0.9rem; white-space: nowrap;">Saindo do sistema...</span>
+    </div>
+ 
     <!-- Script de Expansão da Sidebar -->
     <script src="{% static 'core/js/script-dashboard.js' %}" defer></script>
+    <script>
+        const logoutForm = document.getElementById('logoutForm');
+        const confirmToast = document.getElementById('logout-confirm-toast');
+        const loadingToast = document.getElementById('logout-overlay');
+        const confirmYesBtn = document.getElementById('confirmLogoutYes');
+        const confirmNoBtn = document.getElementById('confirmLogoutNo');
+
+        logoutForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            confirmToast.style.display = 'flex';
+        });
+
+        confirmNoBtn.addEventListener('click', function() {
+            confirmToast.style.display = 'none';
+        });
+
+        confirmYesBtn.addEventListener('click', function() {
+            confirmToast.style.display = 'none';
+            loadingToast.style.display = 'flex';
+            
+            setTimeout(() => {
+                logoutForm.submit();
+            }, 1200);
+        });
+
+        // Efeito visual nos botões
+        [confirmYesBtn, confirmNoBtn].forEach(btn => {
+            btn.addEventListener('mouseover', () => btn.style.opacity = '0.8');
+            btn.addEventListener('mouseout', () => btn.style.opacity = '1');
+        });
+    </script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>
