@@ -4,16 +4,118 @@
 {% block title %}Clientes - AluOS{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'core/css/style-dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'clientes/css/style-clientes.css' %}">
 {% endblock %}
 
 {% block content %}
-    <!-- Seção de Clientes -->
-    <section class="chart-card">
-        <h2 class="chart-title">Clientes</h2>
-        <p class="chart-description">Cadastro e listagem de clientes do sistema.</p>
-        <div class="chart-placeholder">
-            Módulo de Clientes em desenvolvimento...
+    <!-- 1. Cabeçalho Principal (Fora do Card) -->
+    <div class="clientes-header-section">
+        <div class="header-row-1">
+            <div class="header-left">
+                <h1 class="clientes-page-title">Clientes</h1>
+                <p class="clientes-page-subtitle">Gerencie os clientes cadastrados no sistema.</p>
+            </div>
+            <a href="{% url 'dashboard' %}" class="btn-back">
+                <i class="bi bi-arrow-left"></i> Voltar
+            </a>
         </div>
-    </section>
+        
+        <div class="header-row-2">
+            <form method="GET" action="{% url 'clientes' %}" class="search-box-wrapper" id="searchForm">
+                <i class="bi bi-search search-box-icon"></i>
+                <input type="text" name="q" value="{{ query }}" class="search-box-input" placeholder="Buscar cliente por nome, CPF ou código..." autofocus autocomplete="off">
+            </form>
+            <div class="header-actions">
+                <button onclick="window.print()" class="btn-action-outline">
+                    <i class="bi bi-printer"></i> Imprimir
+                </button>
+                <a href="{% url 'cliente_novo' %}" class="btn-action-primary">
+                    <i class="bi bi-plus-lg"></i> Novo Cliente
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Cards de Métricas (KPIs) -->
+    <div class="kpis-grid">
+        <div class="kpi-card">
+            <div class="kpi-content">
+                <span class="kpi-title">Total Clientes</span>
+                <span class="kpi-value">{{ total_registros }}</span>
+                <span class="kpi-trend trend-up"><i class="bi bi-arrow-up-short"></i> 12% este mês</span>
+            </div>
+            <div class="kpi-icon-box"><i class="bi bi-people"></i></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-content">
+                <span class="kpi-title">Novos Hoje</span>
+                <span class="kpi-value">3</span>
+                <span class="kpi-trend trend-up"><i class="bi bi-arrow-up-short"></i> 8% vs ontem</span>
+            </div>
+            <div class="kpi-icon-box"><i class="bi bi-person-plus"></i></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-content">
+                <span class="kpi-title">Ativos</span>
+                <span class="kpi-value">{{ total_registros }}</span>
+                <span class="kpi-trend text-muted">100% da base</span>
+            </div>
+            <div class="kpi-icon-box"><i class="bi bi-person-check"></i></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-content">
+                <span class="kpi-title">Taxa Churn</span>
+                <span class="kpi-value">2.4%</span>
+                <span class="kpi-trend trend-down"><i class="bi bi-arrow-down-short"></i> -0.2% vs set</span>
+            </div>
+            <div class="kpi-icon-box"><i class="bi bi-graph-down"></i></div>
+        </div>
+    </div>
+
+    <!-- 3. Listagem de Clientes (Tabela com Scroll e Design Minimalista) -->
+    <div class="erp-table-wrapper">
+        <div class="erp-table-scroll">
+            <table class="erp-table">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">ID</th>
+                        <th>Nome</th>
+                        <th>Apelido</th>
+                        <th>Celular</th>
+                        <th>CPF</th>
+                        <th>Endereço</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cliente in clientes %}
+                        <tr onclick="window.location.href='{% url 'cliente_detalhe' cliente.id %}'">
+                            <td>{{ cliente.id }}</td>
+                            <td>{{ cliente.nome }}</td>
+                            <td>{{ cliente.apelido|default:"-" }}</td>
+                            <td>{{ cliente.celular|default:"-" }}</td>
+                            <td>{{ cliente.cpf|default:"-" }}</td>
+                            <td>
+                                {% if cliente.endereco %}
+                                    {{ cliente.endereco }}{% if cliente.numero %}, {{ cliente.numero }}{% endif %}{% if cliente.cidade %} - {{ cliente.cidade }}{% endif %}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: #64748b; padding: 2.5rem;">
+                                Nenhum cliente encontrado.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Rodapé com Contador de Registros -->
+    <div class="erp-table-footer">
+        <div>Total de Registro(s): {{ total_registros }}</div>
+    </div>
 {% endblock %}
