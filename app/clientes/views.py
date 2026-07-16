@@ -187,3 +187,12 @@ def validar_campo(request):
     return JsonResponse({'existe': existe})
 
 
+@login_required(login_url='auth')
+def cliente_excluir(request, cliente_id):
+    if request.method == 'POST':
+        cliente = get_object_or_404(Cliente, id=cliente_id)
+        cliente.delete()
+        return JsonResponse({'success': True, 'message': 'Cliente excluído com sucesso!'})
+    return JsonResponse({'success': False, 'message': 'Método não permitido.'}, status=405)
+
+

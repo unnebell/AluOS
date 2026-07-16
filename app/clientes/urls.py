@@ -6,4 +6,5 @@ urlpatterns = [
     path('novo/', views.cliente_novo, name='cliente_novo'),
     path('validar/', views.validar_campo, name='cliente_validar'),
     path('<int:cliente_id>/', views.cliente_detalhe, name='cliente_detalhe'),
+    path('<int:cliente_id>/excluir/', views.cliente_excluir, name='cliente_excluir'),
 ]
