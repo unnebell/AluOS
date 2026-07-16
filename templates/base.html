@@ -34,7 +34,7 @@
                 </a>
             </li>
             <li class="nav-item">
-                <a href="{% url 'clientes' %}" class="nav-link {% if request.resolver_match.url_name == 'clientes' %}active{% endif %}" title="Clientes">
+                <a href="{% url 'clientes' %}" class="nav-link {% if request.resolver_match.url_name == 'clientes' or request.resolver_match.url_name == 'cliente_detalhe' or request.resolver_match.url_name == 'cliente_novo' %}active{% endif %}" title="Clientes">
                     <span class="icon-box"><i class="bi bi-people" aria-hidden="true"></i></span>
                     <span class="nav-label">Clientes</span>
                 </a>
@@ -77,12 +77,7 @@
 
     <!-- Área de Conteúdo Principal das páginas filhas -->
     <main class="main-content">
-        <!-- Cabeçalho Principal (comum) -->
-        <header class="header">
-            <a href="{% url 'dashboard' %}" id="brandLogoLink" aria-label="AluOS Home">
-                <div class="logo-brand">AluOS</div>
-            </a>
-        </header>
+
 
         {% block content %}
         {% endblock %}
@@ -110,37 +105,7 @@
  
     <!-- Script de Expansão da Sidebar -->
     <script src="{% static 'core/js/script-dashboard.js' %}" defer></script>
-    <script>
-        const logoutForm = document.getElementById('logoutForm');
-        const confirmToast = document.getElementById('logout-confirm-toast');
-        const loadingToast = document.getElementById('logout-overlay');
-        const confirmYesBtn = document.getElementById('confirmLogoutYes');
-        const confirmNoBtn = document.getElementById('confirmLogoutNo');
-
-        logoutForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            confirmToast.style.display = 'flex';
-        });
-
-        confirmNoBtn.addEventListener('click', function() {
-            confirmToast.style.display = 'none';
-        });
-
-        confirmYesBtn.addEventListener('click', function() {
-            confirmToast.style.display = 'none';
-            loadingToast.style.display = 'flex';
-            
-            setTimeout(() => {
-                logoutForm.submit();
-            }, 1200);
-        });
-
-        // Efeito visual nos botões
-        [confirmYesBtn, confirmNoBtn].forEach(btn => {
-            btn.addEventListener('mouseover', () => btn.style.opacity = '0.8');
-            btn.addEventListener('mouseout', () => btn.style.opacity = '1');
-        });
-    </script>
+    <script src="{% static 'js/base.js' %}" defer></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>
