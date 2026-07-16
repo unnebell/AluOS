@@ -25,3 +25,75 @@ def clientes(request):
     return render(request, 'clientes/clientes.html', context)
 
 
+@login_required(login_url='auth')
+def cliente_novo(request):
+    if request.method == 'POST':
+        nome = request.POST.get('nome', '').strip()
+        cpf = request.POST.get('cpf', '').strip()
+        rg = request.POST.get('rg', '').strip()
+        email = request.POST.get('email', '').strip()
+        celular = request.POST.get('celular', '').strip()
+        celular_secundario = request.POST.get('celular_secundario', '').strip()
+
+        # Validações de campos obrigatórios
+        if not nome:
+            return JsonResponse({'success': False, 'message': 'O campo Nome é obrigatório.'})
+        
+        if not email and not celular and not celular_secundario:
+            return JsonResponse({'success': False, 'message': 'É obrigatório informar pelo menos um meio de contato (E-mail ou Celular).'})
+
+        # Validações de duplicidade (CPF e RG)
+        if cpf and Cliente.objects.filter(cpf=cpf).exists():
+            return JsonResponse({'success': False, 'message': 'Já existe um cliente cadastrado com este CPF.'})
+
+        if rg and Cliente.objects.filter(rg=rg).exists():
+            return JsonResponse({'success': False, 'message': 'Já existe um cliente cadastrado com este RG.'})
+
+        cliente = Cliente.objects.create(
+            nome=nome,
+            apelido=request.POST.get('apelido', '').strip(),
+            rg=rg,
+            cpf=cpf,
+            cep=request.POST.get('cep', '').strip(),
+            cidade=request.POST.get('cidade', '').strip(),
+            bairro=request.POST.get('bairro', '').strip(),
+            endereco=request.POST.get('endereco', '').strip(),
+            numero=request.POST.get('numero', '').strip(),
+            referencia=request.POST.get('referencia', '').strip(),
+            email=email,
+            celular=celular,
+            celular_secundario=celular_secundario
+        )
+
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return JsonResponse({
+                'success': True,
+                'message': 'Cliente criado com sucesso!',
+                'redirect_url': f'/clientes/{cliente.id}/'
+            })
+        return redirect('clientes')
+
+    # Caso GET, renderiza a ficha de detalhes vazia
+    dummy_cliente = {
+        'id': '',
+        'nome': '',
+        'apelido': '',
+        'rg': '',
+        'cpf': '',
+        'cep': '',
+        'cidade': '',
+        'bairro': '',
+        'endereco': '',
+        'numero': '',
+        'referencia': '',
+        'email': '',
+        'celular': '',
+        'celular_secundario': ''
+    }
+    context = {
+        'cliente': dummy_cliente,
+        'is_new': True
+    }
+    return render(request, 'clientes/cliente_detalhe.html', context)
+
+
