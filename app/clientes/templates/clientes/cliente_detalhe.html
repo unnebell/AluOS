@@ -1,0 +1,510 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ cliente.nome }} - Detalhes - AluOS{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'clientes/css/style-clientes.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="client-form-container">
+        <!-- Cabeçalho com Nome do Cliente e Ações Rápidas -->
+        <header class="client-detail-header" style="flex-direction: column; align-items: flex-start; gap: 0.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                <h1 class="client-title-name" id="clientNameHeader">{% if is_new %}Novo Cliente{% else %}{{ cliente.nome }}{% endif %}</h1>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    {% if not is_new %}
+                    <a href="{% url 'cliente_propostas' cliente.id %}" class="btn-erp btn-erp-primary" style="height: 36px; text-decoration: none;">
+                        <i class="bi bi-file-earmark-text"></i> Propostas
+                    </a>
+                    {% endif %}
+
+                    <button type="button" id="btnVoltar" class="btn-erp" style="height: 36px;">
+                        Voltar
+                    </button>
+
+                    {% if not is_new %}
+                    <button type="button" onclick="window.print()" class="btn-erp" style="padding: 0.5rem; height: 36px;" title="Imprimir Ficha">
+                        <i class="bi bi-printer" style="font-size: 1.1rem;"></i>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            <p class="client-subtitle-info" style="font-size: 0.8rem; color: #94a3b8; margin: 0;">Campos contendo <span style="color: #ef4444; font-weight: bold;">*</span> são obrigatórios.</p>
+        </header>
+
+        <!-- Formulário do Cliente -->
+        <form id="clientForm" method="POST" action="{% if is_new %}{% url 'cliente_novo' %}{% else %}{% url 'cliente_detalhe' cliente.id %}{% endif %}">
+            {% csrf_token %}
+            
+            <!-- Dados Principais -->
+            <div class="form-grid">
+                <div class="form-field col-2">
+                    <label for="id_id">ID</label>
+                    <input type="text" id="id_id" value="{{ cliente.id }}" disabled>
+                </div>
+                <div class="form-field col-6">
+                    <label for="id_nome">Nome <span id="star-nome" style="color: #ef4444; font-weight: bold;">*</span></label>
+                    <input type="text" name="nome" id="id_nome" value="{{ cliente.nome }}" required autocomplete="off">
+                </div>
+                <div class="form-field col-4">
+                    <label for="id_cpf" style="display: flex; align-items: center; gap: 0.4rem;">CPF <span id="cpf-error-msg" style="color: #ef4444; font-size: 0.75rem; font-weight: 500; display: none;">(Já cadastrado!)</span></label>
+                    <input type="text" name="cpf" id="id_cpf" value="{{ cliente.cpf|default:'' }}" placeholder="000.000.000-00" autocomplete="off">
+                </div>
+                <div class="form-field col-8">
+                    <label for="id_apelido">Apelido</label>
+                    <input type="text" name="apelido" id="id_apelido" value="{{ cliente.apelido|default:'' }}" autocomplete="off">
+                </div>
+                <div class="form-field col-4">
+                    <label for="id_rg">RG</label>
+                    <input type="text" name="rg" id="id_rg" value="{{ cliente.rg|default:'' }}" autocomplete="off">
+                </div>
+            </div>
+
+            <!-- Seção de Endereço -->
+            <h3 class="section-title">Endereço</h3>
+            <div class="form-grid">
+                <div class="form-field col-3">
+                    <label for="id_cep">CEP</label>
+                    <input type="text" name="cep" id="id_cep" value="{{ cliente.cep|default:'' }}" placeholder="00000-000" autocomplete="off">
+                </div>
+                <div class="form-field col-5">
+                    <label for="id_cidade">Cidade</label>
+                    <input type="text" name="cidade" id="id_cidade" value="{{ cliente.cidade|default:'' }}" autocomplete="off">
+                </div>
+                <div class="form-field col-4">
+                    <label for="id_bairro">Bairro</label>
+                    <input type="text" name="bairro" id="id_bairro" value="{{ cliente.bairro|default:'' }}" autocomplete="off">
+                </div>
+                <div class="form-field col-9">
+                    <label for="id_endereco">Endereço</label>
+                    <input type="text" name="endereco" id="id_endereco" value="{{ cliente.endereco|default:'' }}" autocomplete="off">
+                </div>
+                <div class="form-field col-3">
+                    <label for="id_numero">nº</label>
+                    <input type="text" name="numero" id="id_numero" value="{{ cliente.numero|default:'' }}" autocomplete="off">
+                </div>
+                <div class="form-field col-12">
+                    <label for="id_referencia">Referência</label>
+                    <input type="text" name="referencia" id="id_referencia" value="{{ cliente.referencia|default:'' }}" autocomplete="off">
+                </div>
+            </div>
+
+            <!-- Seção de Contatos -->
+            <h3 class="section-title">Contatos</h3>
+            <div class="form-grid">
+                <div class="form-field col-12">
+                    <label for="id_email" style="display: flex; align-items: center; gap: 0.4rem;">Email <span class="star-contato" id="star-email" style="color: #ef4444; font-weight: bold;">*</span> <span id="email-error-msg" style="color: #ef4444; font-size: 0.75rem; font-weight: 500; display: none;">(Já cadastrado!)</span></label>
+                    <input type="email" name="email" id="id_email" value="{{ cliente.email|default:'' }}" placeholder="exemplo@gmail.com" autocomplete="off">
+                </div>
+                <div class="form-field col-6">
+                    <label for="id_celular">Celular <span class="star-contato" id="star-celular" style="color: #ef4444; font-weight: bold;">*</span></label>
+                    <input type="text" name="celular" id="id_celular" value="{{ cliente.celular|default:'' }}" placeholder="(00) 00000-0000" autocomplete="off">
+                </div>
+                <div class="form-field col-6">
+                    <label for="id_celular_secundario">Celular Secundário</label>
+                    <input type="text" name="celular_secundario" id="id_celular_secundario" value="{{ cliente.celular_secundario|default:'' }}" placeholder="(00) 00000-0000" autocomplete="off">
+                </div>
+            </div>
+
+            <!-- Rodapé de Ações do Formulário -->
+            <footer class="client-detail-footer">
+                <!-- Notificação ao lado dos botões -->
+                <div id="footer-notification" style="margin-right: auto; font-family: 'Outfit', sans-serif; font-size: 0.875rem; font-weight: 500; display: none; align-items: center; gap: 0.4rem; transition: opacity 0.3s ease;"></div>
+
+                <button type="submit" id="btnSalvar" class="btn-erp btn-erp-primary" style="{% if is_new %}display: flex;{% else %}display: none;{% endif %}">
+                    Salvar
+                </button>
+                {% if not is_new %}
+                <button type="button" id="btnExcluir" class="btn-erp btn-erp-danger">
+                    Excluir
+                </button>
+                {% endif %}
+            </footer>
+        </form>
+    </div>
+
+    <!-- MODAL 1: Confirmação de Exclusão -->
+    <div id="modalExcluir" class="custom-modal-backdrop">
+        <div class="custom-modal-card">
+            <h4 class="custom-modal-title">Atenção!</h4>
+            <p class="custom-modal-text">Essa ação não pode ser revertida.</p>
+            <div class="custom-modal-actions">
+                <button type="button" id="btnConfirmarExcluir" class="btn-erp btn-erp-danger">Excluir</button>
+                <button type="button" id="btnCancelarExcluir" class="btn-erp">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Sucesso na Exclusão -->
+    <div id="modalSucessoExcluir" class="custom-modal-backdrop">
+        <div class="custom-modal-card">
+            <h4 class="custom-modal-title success-title">Sucesso!</h4>
+            <p class="custom-modal-text">Cliente excluído com sucesso!</p>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Confirmação de Alterações Não Salvas -->
+    <div id="modalNaoSalvo" class="custom-modal-backdrop">
+        <div class="custom-modal-card">
+            <h4 class="custom-modal-title">Atenção!</h4>
+            <p class="custom-modal-text">Alguns dados alterados não foram salvos.</p>
+            <div class="custom-modal-actions">
+                <button type="button" id="btnEditarModal" class="btn-erp btn-erp-primary">Editar</button>
+                <button type="button" id="btnCancelarModal" class="btn-erp">Cancelar</button>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('clientForm');
+        const btnSalvar = document.getElementById('btnSalvar');
+        const btnVoltar = document.getElementById('btnVoltar');
+        const btnExcluir = document.getElementById('btnExcluir');
+        
+        // Modais
+        const modalExcluir = document.getElementById('modalExcluir');
+        const modalSucessoExcluir = document.getElementById('modalSucessoExcluir');
+        const modalNaoSalvo = document.getElementById('modalNaoSalvo');
+        
+        // Botões de Ação do Modal
+        const btnConfirmarExcluir = document.getElementById('btnConfirmarExcluir');
+        const btnCancelarExcluir = document.getElementById('btnCancelarExcluir');
+        const btnEditarModal = document.getElementById('btnEditarModal');
+        const btnCancelarModal = document.getElementById('btnCancelarModal');
+
+        // Elementos dos inputs
+        const inputNome = document.getElementById('id_nome');
+        const inputCpf = document.getElementById('id_cpf');
+        const inputEmail = document.getElementById('id_email');
+        const inputCelular = document.getElementById('id_celular');
+        const inputCelularSecundario = document.getElementById('id_celular_secundario');
+
+        // Elementos de asterisco (*)
+        const starNome = document.getElementById('star-nome');
+        const starsContato = document.querySelectorAll('.star-contato');
+
+        // Spans de erro de duplicidade
+        const cpfErrorMsg = document.getElementById('cpf-error-msg');
+        const emailErrorMsg = document.getElementById('email-error-msg');
+
+        let isFormChanged = false;
+        let isCpfDuplicate = false;
+        let isEmailDuplicate = false;
+
+        // Função para validar estrelas de obrigatoriedade
+        function updateStarVisibility() {
+            // Nome
+            if (inputNome.value.trim() !== '') {
+                starNome.style.display = 'none';
+            } else {
+                starNome.style.display = 'inline';
+            }
+
+            // Contatos (Precisa de pelo menos Email ou Celular principal)
+            const emailVal = inputEmail.value.trim();
+            const celVal = inputCelular.value.trim();
+
+            if (emailVal !== '' || celVal !== '') {
+                starsContato.forEach(s => s.style.display = 'none');
+            } else {
+                starsContato.forEach(s => s.style.display = 'inline');
+            }
+        }
+
+        // Adiciona listeners para atualizar estrelas
+        [inputNome, inputEmail, inputCelular].forEach(input => {
+            input.addEventListener('input', updateStarVisibility);
+        });
+
+        // Executa uma vez ao carregar
+        updateStarVisibility();
+
+        // Validação em tempo real (duplicidade) com debounce
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+
+        const clienteId = "{{ cliente.id|default:'' }}";
+
+        const checarDuplicidade = debounce((campo, valor, errorSpan, duplicateFlagSetter) => {
+            if (!valor) {
+                errorSpan.style.display = 'none';
+                duplicateFlagSetter(false);
+                return;
+            }
+
+            fetch(`/clientes/validar/?campo=${campo}&valor=${encodeURIComponent(valor)}&cliente_id=${clienteId}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.existe) {
+                        errorSpan.style.display = 'inline';
+                        duplicateFlagSetter(true);
+                    } else {
+                        errorSpan.style.display = 'none';
+                        duplicateFlagSetter(false);
+                    }
+                })
+                .catch(err => console.error(err));
+        }, 400);
+
+        inputCpf.addEventListener('input', function() {
+            checarDuplicidade('cpf', inputCpf.value.trim(), cpfErrorMsg, (val) => isCpfDuplicate = val);
+        });
+
+        inputEmail.addEventListener('input', function() {
+            checarDuplicidade('email', inputEmail.value.trim(), emailErrorMsg, (val) => isEmailDuplicate = val);
+        });
+
+        // Monitora mudanças no formulário
+        form.addEventListener('input', function() {
+            if (!isFormChanged) {
+                isFormChanged = true;
+                btnSalvar.style.display = 'flex';
+            }
+        });
+
+        // Verifica se há alguma mensagem de sucesso salva na sessão (ex: após redirecionamento)
+        const successMsg = sessionStorage.getItem('cliente_sucesso_msg');
+        if (successMsg) {
+            showSuccessPopup(successMsg);
+            sessionStorage.removeItem('cliente_sucesso_msg');
+        }
+
+        // Função auxiliar para exibir notificações de erro discretas ao lado dos botões
+        let toastTimeout;
+        function showToast(mensagem) {
+            const notification = document.getElementById('footer-notification');
+            if (!notification) return;
+
+            clearTimeout(toastTimeout);
+            
+            notification.style.color = '#ef4444';
+            
+            const icon = '<i class="bi bi-exclamation-triangle-fill" style="font-size: 1rem;"></i>';
+                
+            notification.innerHTML = `${icon} <span style="line-height: 1;">${mensagem}</span>`;
+            
+            notification.style.display = 'flex';
+            notification.style.opacity = '1';
+
+            toastTimeout = setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => {
+                    notification.style.display = 'none';
+                }, 300);
+            }, 4000);
+        }
+
+        // Função auxiliar para exibir o popup minimalista flutuante de sucesso
+        function showSuccessPopup(mensagem) {
+            let popup = document.getElementById('success-popup-minimal');
+            if (!popup) {
+                popup = document.createElement('div');
+                popup.id = 'success-popup-minimal';
+                popup.style.cssText = `
+                    position: fixed;
+                    top: 24px;
+                    left: 50%;
+                    transform: translate(-50%, -20px);
+                    background-color: #0f172a;
+                    color: #ffffff;
+                    padding: 0.6rem 1.25rem;
+                    border-radius: 50px;
+                    font-family: 'Outfit', sans-serif;
+                    font-size: 0.875rem;
+                    font-weight: 600;
+                    display: flex;
+                    align-items: center;
+                    gap: 0.5rem;
+                    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -4px rgba(0, 0, 0, 0.2);
+                    opacity: 0;
+                    pointer-events: none;
+                    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+                    z-index: 100000;
+                `;
+                document.body.appendChild(popup);
+            }
+            
+            popup.innerHTML = `<i class="bi bi-check-circle-fill" style="color: #10b981;"></i> <span>${mensagem}</span>`;
+            
+            // Força o reflow para garantir a animação do CSS
+            popup.offsetHeight;
+            
+            // Ativa a animação de entrada
+            popup.style.transform = 'translate(-50%, 0)';
+            popup.style.opacity = '1';
+
+            setTimeout(() => {
+                popup.style.transform = 'translate(-50%, -20px)';
+                popup.style.opacity = '0';
+            }, 2500);
+        }
+
+        // Remove a ênfase de erro quando o usuário digita nos campos
+        [inputNome, inputCpf, inputEmail, inputCelular].forEach(input => {
+            input.addEventListener('input', function() {
+                input.classList.remove('input-error');
+            });
+        });
+
+        // Submissão assíncrona do formulário ao clicar em Salvar
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Limpa erros visuais anteriores
+            [inputNome, inputCpf, inputEmail, inputCelular].forEach(inp => {
+                inp.classList.remove('input-error');
+            });
+            
+            // Validação local de campos vazios
+            const nome = inputNome.value.trim();
+            const email = inputEmail.value.trim();
+            const celular = inputCelular.value.trim();
+
+            let hasError = false;
+
+            if (!nome) {
+                inputNome.classList.add('input-error');
+                inputNome.focus();
+                hasError = true;
+            }
+
+            if (!email && !celular) {
+                [inputEmail, inputCelular].forEach(inp => {
+                    inp.classList.add('input-error');
+                });
+                if (!hasError) {
+                    inputEmail.focus();
+                    hasError = true;
+                }
+            }
+
+            // Validação de duplicados ativos
+            if (isCpfDuplicate) {
+                inputCpf.classList.add('input-error');
+                if (!hasError) {
+                    inputCpf.focus();
+                    hasError = true;
+                }
+            }
+            if (isEmailDuplicate) {
+                inputEmail.classList.add('input-error');
+                if (!hasError) {
+                    inputEmail.focus();
+                    hasError = true;
+                }
+            }
+
+            if (hasError) {
+                showToast('Corrija os campos destacados em vermelho.');
+                return;
+            }
+
+            const formData = new FormData(form);
+
+            fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    isFormChanged = false;
+                    btnSalvar.style.display = 'none';
+                    
+                    if (data.redirect_url) {
+                        // Salva mensagem na sessão para o popup após o redirecionamento
+                        sessionStorage.setItem('cliente_sucesso_msg', 'Cliente cadastrado com sucesso!');
+                        window.location.href = data.redirect_url;
+                    } else {
+                        document.getElementById('clientNameHeader').innerText = inputNome.value;
+                        showSuccessPopup('Alterações salvas com sucesso!');
+                    }
+                } else {
+                    showToast('Erro ao salvar: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Erro ao salvar:', error);
+                showToast('Erro de conexão ao salvar.');
+            });
+        });
+
+        // Botão Voltar
+        btnVoltar.addEventListener('click', function() {
+            if (isFormChanged) {
+                modalNaoSalvo.style.display = 'flex';
+            } else {
+                window.location.href = "{% url 'clientes' %}";
+            }
+        });
+
+        // Modal de Alterações Não Salvas - Clicar em "Editar" (Continua na página)
+        btnEditarModal.addEventListener('click', function() {
+            modalNaoSalvo.style.display = 'none';
+        });
+
+        // Modal de Alterações Não Salvas - Clicar em "Cancelar" (Descarta e volta à lista)
+        btnCancelarModal.addEventListener('click', function() {
+            modalNaoSalvo.style.display = 'none';
+            window.location.href = "{% url 'clientes' %}";
+        });
+
+        // Lógica de Exclusão (se existir o botão na tela)
+        if (btnExcluir) {
+            btnExcluir.addEventListener('click', function() {
+                modalExcluir.style.display = 'flex';
+            });
+
+            btnCancelarExcluir.addEventListener('click', function() {
+                modalExcluir.style.display = 'none';
+            });
+
+            btnConfirmarExcluir.addEventListener('click', function() {
+                modalExcluir.style.display = 'none';
+                
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                
+                fetch("{% url 'cliente_excluir' cliente.id|default:0 %}", {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrfToken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        modalSucessoExcluir.style.display = 'flex';
+                        setTimeout(() => {
+                            window.location.href = "{% url 'clientes' %}";
+                        }, 1500);
+                    } else {
+                        alert('Erro ao excluir: ' + data.message);
+                    }
+                })
+                .catch(error => console.error('Erro na exclusão:', error));
+            });
+        }
+
+        // Efeito visual nos botões dos modais
+        const modalButtons = [btnConfirmarExcluir, btnCancelarExcluir, btnEditarModal, btnCancelarModal].filter(Boolean);
+        modalButtons.forEach(btn => {
+            btn.addEventListener('mouseover', () => btn.style.opacity = '0.8');
+            btn.addEventListener('mouseout', () => btn.style.opacity = '1');
+        });
+    });
+</script>
+{% endblock %}
