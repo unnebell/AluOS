@@ -399,3 +399,150 @@ def cliente_propostas(request, cliente_id):
     return render(request, 'clientes/cliente_propostas.html', context)
 
 
+@login_required(login_url='auth')
+def editar_proposta(request, proposta_id):
+    import datetime
+    def add_months(sourcedate, months):
+        if not sourcedate:
+            return datetime.date.today()
+        if isinstance(sourcedate, str):
+            try:
+                sourcedate = datetime.datetime.strptime(sourcedate, '%Y-%m-%d').date()
+            except:
+                sourcedate = datetime.date.today()
+        month = sourcedate.month - 1 + months
+        year = sourcedate.year + month // 12
+        month = month % 12 + 1
+        day = min(sourcedate.day, [31,
+            29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28,
+            31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month-1])
+        return datetime.date(year, month, day)
+
+    if request.method == 'POST':
+        proposta = get_object_or_404(Proposta, id=proposta_id)
+        
+        status = request.POST.get('status')
+        valor_total = request.POST.get('valor_total')
+        desconto = request.POST.get('desconto')
+        total_parcelas = request.POST.get('total_parcelas')
+        parcelas_pagas = request.POST.get('parcelas_pagas')
+        forma_pagamento = request.POST.get('forma_pagamento')
+        
+        # Prazos e Datas
+        data_aceite = request.POST.get('data_aceite') or None
+        prazo_material = request.POST.get('prazo_material') or None
+        prazo_instalacao = request.POST.get('prazo_instalacao') or None
+        data_final = request.POST.get('data_final') or None
+        data_primeiro_pagamento = request.POST.get('data_primeiro_pagamento') or None
+        
+        pagamento_atrasado = request.POST.get('pagamento_atrasado') == 'true'
+
+        try:
+            if status:
+                proposta.status = status
+            if valor_total is not None:
+                proposta.valor_total = float(valor_total.replace(',', '.'))
+            if desconto is not None:
+                proposta.desconto = float(desconto.replace(',', '.'))
+            if total_parcelas is not None:
+                proposta.total_parcelas = int(total_parcelas)
+            if parcelas_pagas is not None:
+                proposta.parcelas_pagas = int(parcelas_pagas)
+            if forma_pagamento is not None:
+                proposta.forma_pagamento = forma_pagamento
+                
+            proposta.data_aceite = data_aceite
+            proposta.prazo_material = prazo_material
+            proposta.prazo_instalacao = prazo_instalacao
+            proposta.data_final = data_final
+            proposta.data_primeiro_pagamento = data_primeiro_pagamento
+            proposta.pagamento_atrasado = pagamento_atrasado
+            
+            proposta.save()
+
+            # Força a atualização/regeneração das parcelas se for Fechada
+            if proposta.status == 'Fechada':
+                proposta.parcelas.all().delete()
+                venc_base = proposta.data_primeiro_pagamento or datetime.date.today()
+                valor_parcela = proposta.valor_total / proposta.total_parcelas
+                for i in range(1, proposta.total_parcelas + 1):
+                    venc = add_months(venc_base, i - 1)
+                    paga = i <= proposta.parcelas_pagas
+                    data_pagto = venc if paga else None
+                    Parcela.objects.create(
+                        proposta=proposta,
+                        numero=i,
+                        valor=valor_parcela,
+                        data_vencimento=venc,
+                        paga=paga,
+                        data_pagamento=data_pagto
+                    )
+
+            return JsonResponse({'success': True, 'message': 'Proposta updated com sucesso!'})
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': str(e)})
+
+    return JsonResponse({'success': False, 'message': 'Método não permitido.'}, status=405)
+
+
+@login_required(login_url='auth')
+def pagar_parcela(request, parcela_id):
+    if request.method == 'POST':
+        parcela = get_object_or_404(Parcela, id=parcela_id)
+        data_pagamento = request.POST.get('data_pagamento')
+        comprovante = request.FILES.get('comprovante')
+
+        if not data_pagamento:
+            return JsonResponse({'success': False, 'message': 'A data de pagamento é obrigatória.'})
+
+        try:
+            parcela.paga = True
+            parcela.data_pagamento = data_pagamento
+            if comprovante:
+                parcela.comprovante = comprovante
+            parcela.save()
+
+            # Recalcula a proposta pai
+            proposta = parcela.proposta
+            proposta.parcelas_pagas = proposta.parcelas.filter(paga=True).count()
+            proposta.save()
+
+            return JsonResponse({
+                'success': True,
+                'message': f'Parcela {parcela.numero} paga com sucesso!',
+                'parcelas_pagas': proposta.parcelas_pagas
+            })
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': str(e)})
+
+    return JsonResponse({'success': False, 'message': 'Método não permitido.'}, status=405)
+
+
+@login_required(login_url='auth')
+def estornar_parcela(request, parcela_id):
+    if request.method == 'POST':
+        parcela = get_object_or_404(Parcela, id=parcela_id)
+        try:
+            parcela.paga = False
+            parcela.data_pagamento = None
+            if parcela.comprovante:
+                parcela.comprovante = None
+            parcela.save()
+
+            # Recalcula a proposta pai
+            proposta = parcela.proposta
+            proposta.parcelas_pagas = proposta.parcelas.filter(paga=True).count()
+            proposta.save()
+
+            return JsonResponse({
+                'success': True,
+                'message': f'Estorno da parcela {parcela.numero} realizado com sucesso!',
+                'parcelas_pagas': proposta.parcelas_pagas
+            })
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': str(e)})
+
+    return JsonResponse({'success': False, 'message': 'Método não permitido.'}, status=405)
+
+
+@login_required(login_url='auth')
