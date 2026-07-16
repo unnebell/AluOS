@@ -546,3 +546,19 @@ def estornar_parcela(request, parcela_id):
 
 
 @login_required(login_url='auth')
+def excluir_proposta(request, proposta_id):
+    if request.method == 'POST':
+        proposta = get_object_or_404(Proposta, id=proposta_id)
+        try:
+            codigo = proposta.codigo
+            proposta.delete()
+            return JsonResponse({
+                'success': True,
+                'message': f'Proposta {codigo} excluída com sucesso!'
+            })
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': str(e)})
+
+    return JsonResponse({'success': False, 'message': 'Método não permitido.'}, status=405)
+
+
