@@ -1,0 +1,1389 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ cliente.nome }} - Propostas - AluOS{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'clientes/css/style-clientes.css' %}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
+    <style>
+        /* Estilos específicos para a tela de Propostas */
+        .propostas-kpi-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .proposta-kpi-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+        }
+
+        .proposta-kpi-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .proposta-kpi-value {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .value-fechadas { color: #16a34a; }
+        .value-aberto { color: #2563eb; }
+        .value-pendencias { color: #b91c1c; }
+
+        .propostas-list-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            margin-top: 1rem;
+        }
+
+        .proposta-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            transition: border-color 0.2s ease;
+        }
+
+        .proposta-card:hover {
+            border-color: #cbd5e1;
+        }
+
+        .proposta-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 0.75rem;
+        }
+
+        .proposta-codigo {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        /* Badges de Status da Proposta */
+        .badge-proposta {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+        }
+
+        .badge-status-fechada {
+            background-color: #f0fdf4;
+            color: #16a34a;
+        }
+
+        .badge-status-analise {
+            background-color: #eff6ff;
+            color: #2563eb;
+        }
+
+        .badge-status-nfechada {
+            background-color: #f1f5f9;
+            color: #64748b;
+        }
+
+        /* Detalhes Financeiros */
+        .proposta-financeiro-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1rem;
+        }
+
+        .financeiro-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .financeiro-label {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .financeiro-value {
+            font-size: 0.9rem;
+            color: #334155;
+            font-weight: 600;
+        }
+
+        /* Barra de Progresso */
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background-color: #f1f5f9;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 0.25rem;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: #16a34a;
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+
+        /* Itens da Proposta */
+        .itens-secao {
+            margin-top: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .itens-titulo {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+        }
+
+        .item-linha {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f8fafc;
+        }
+
+        .item-linha:last-child {
+            border-bottom: none;
+        }
+
+        .item-nome {
+            font-size: 0.875rem;
+            color: #334155;
+            font-weight: 500;
+        }
+
+        /* Badges de Itens */
+        .badge-item {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .badge-item-executado {
+            background-color: #f0fdf4;
+            color: #16a34a;
+            border: 1px solid #dcfce7;
+        }
+
+        .badge-item-pendente {
+            background-color: #fff5f5;
+            color: #ef4444;
+            border: 1px solid #ffe3e3;
+        }
+        .btn-deletar-proposta:hover {
+            color: #ef4444 !important;
+            background-color: #fee2e2 !important;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="client-form-container" style="min-height: auto;">
+        <!-- Cabeçalho com Nome do Cliente e Ações Rápidas -->
+        <header class="client-detail-header" style="flex-direction: column; align-items: flex-start; gap: 0.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                <h1 class="client-title-name" id="clientNameHeader">{{ cliente.nome }}</h1>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <a href="{% url 'cliente_detalhe' cliente.id %}" class="btn-erp" style="height: 36px; text-decoration: none;">
+                        Voltar
+                    </a>
+                </div>
+            </div>
+            <p class="client-subtitle-info" style="font-size: 0.8rem; color: #94a3b8; margin: 0;">Campos contendo * são obrigatórios.</p>
+        </header>
+
+        <!-- KPIs das Propostas -->
+        <div class="propostas-kpi-container">
+            <div class="proposta-kpi-card">
+                <span class="proposta-kpi-label">Propostas</span>
+                <span class="proposta-kpi-value">{{ kpis.total }}</span>
+            </div>
+            <div class="proposta-kpi-card">
+                <span class="proposta-kpi-label">Fechadas</span>
+                <span class="proposta-kpi-value value-fechadas">{{ kpis.fechadas }}</span>
+            </div>
+            <div class="proposta-kpi-card">
+                <span class="proposta-kpi-label">Em aberto</span>
+                <span class="proposta-kpi-value value-aberto">{{ kpis.em_aberto }}</span>
+            </div>
+            <div class="proposta-kpi-card">
+                <span class="proposta-kpi-label">Pendências financeiras</span>
+                <span class="proposta-kpi-value value-pendencias">R$ {{ kpis.pendencias_financeiras|floatformat:2 }}</span>
+            </div>
+        </div>
+
+        <h3 class="section-title" style="margin-top: 0.5rem;">Propostas do cliente</h3>
+
+        <!-- Lista de Propostas -->
+        <div class="propostas-list-container">
+            {% for prop in propostas %}
+                <div class="proposta-card" style="cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;" 
+                     onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 16px rgba(0, 0, 0, 0.06)';"
+                     onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0, 0, 0, 0.02)';"
+                      data-id="{{ prop.obj.id }}"
+                      data-codigo="{{ prop.obj.codigo }}"
+                      data-status="{{ prop.obj.status }}"
+                      data-pdf="{% if prop.obj.pdf_proposta %}{{ prop.obj.pdf_proposta.url }}{% else %}#{% endif %}"
+                      data-data-aceite="{{ prop.obj.data_aceite|date:'d/m/Y'|default:'-' }}"
+                      data-prazo-material="{{ prop.obj.prazo_material|date:'d/m/Y'|default:'-' }}"
+                      data-prazo-instalacao="{{ prop.obj.prazo_instalacao|date:'d/m/Y'|default:'-' }}"
+                      data-data-final="{{ prop.obj.data_final|date:'d/m/Y'|default:'-' }}"
+                      data-primeiro-pagamento="{{ prop.obj.data_primeiro_pagamento|date:'d/m/Y'|default:'-' }}"
+                      data-raw-aceite="{{ prop.obj.data_aceite|date:'Y-m-d'|default:'' }}"
+                      data-raw-material="{{ prop.obj.prazo_material|date:'Y-m-d'|default:'' }}"
+                      data-raw-instalacao="{{ prop.obj.prazo_instalacao|date:'Y-m-d'|default:'' }}"
+                      data-raw-final="{{ prop.obj.data_final|date:'Y-m-d'|default:'' }}"
+                      data-raw-primeiro-pagamento="{{ prop.obj.data_primeiro_pagamento|date:'Y-m-d'|default:'' }}"
+                      data-total="R$ {{ prop.obj.valor_total|floatformat:2 }}"
+                      data-raw-total="{{ prop.obj.valor_total }}"
+                      data-desconto="R$ {{ prop.obj.desconto|floatformat:2 }}"
+                      data-raw-desconto="{{ prop.obj.desconto }}"
+                      data-pago="R$ {{ prop.valor_pago|floatformat:2 }}"
+                      data-restante="R$ {{ prop.valor_restante|floatformat:2 }}"
+                      data-parcelas-pagas="{{ prop.obj.parcelas_pagas }}"
+                      data-total-parcelas="{{ prop.obj.total_parcelas }}"
+                      data-parcelas-restantes="{{ prop.parcelas_restantes }}"
+                      data-valor-parcela="R$ {{ prop.valor_parcela|floatformat:2 }}"
+                      data-atrasado="{{ prop.obj.pagamento_atrasado|yesno:'Sim,Não' }}"
+                      data-porcentagem="{{ prop.porcentagem_paga }}"
+                      data-forma-pagamento="{{ prop.obj.forma_pagamento|default:'-' }}"
+                      data-parcelas-json='{{ prop.json_parcelas|safe }}'>
+                    <!-- Topo do Card -->
+                    <div class="proposta-card-header">
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <span class="proposta-codigo">{{ prop.obj.codigo }}</span>
+                            {% if prop.obj.status == 'Fechada' %}
+                                <span class="badge-proposta badge-status-fechada">Fechada</span>
+                            {% elif prop.obj.status == 'Em análise' %}
+                                <span class="badge-proposta badge-status-analise">Em análise</span>
+                            {% else %}
+                                <span class="badge-proposta badge-status-nfechada">{{ prop.obj.status }}</span>
+                            {% endif %}
+                        </div>
+                        <button type="button" class="btn-deletar-proposta" data-id="{{ prop.obj.id }}" data-codigo="{{ prop.obj.codigo }}" style="background: none; border: none; padding: 6px; cursor: pointer; color: #94a3b8; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" title="Remover Proposta">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                <line x1="10" y1="11" x2="10" y2="17"></line>
+                                <line x1="14" y1="11" x2="14" y2="17"></line>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Dados Financeiros e de Pagamento (Se for fechada) -->
+                    {% if prop.obj.status == 'Fechada' %}
+                        <div class="proposta-financeiro-grid">
+                            <div class="financeiro-item">
+                                <span class="financeiro-label">Valor total</span>
+                                <span class="financeiro-value">R$ {{ prop.obj.valor_total|floatformat:2 }}</span>
+                            </div>
+                            <div class="financeiro-item">
+                                <span class="financeiro-label">Forma de pagamento</span>
+                                <span class="financeiro-value">{{ prop.obj.forma_pagamento }}</span>
+                            </div>
+                            <div class="financeiro-item">
+                                <span class="financeiro-label">Parcelas</span>
+                                <span class="financeiro-value">{{ prop.obj.parcelas_pagas }} de {{ prop.obj.total_parcelas }}</span>
+                            </div>
+                            <div class="financeiro-item">
+                                <span class="financeiro-label">Valor pago</span>
+                                <span class="financeiro-value" style="color: #16a34a;">R$ {{ prop.valor_pago|floatformat:2 }}</span>
+                            </div>
+                            <div class="financeiro-item">
+                                <span class="financeiro-label">Falta pagar</span>
+                                <span class="financeiro-value" style="color: #ef4444;">R$ {{ prop.valor_restante|floatformat:2 }}</span>
+                            </div>
+                        </div>
+
+                        <!-- Barra de Progresso Paga -->
+                        <div class="progress-container" style="margin-top: 0.25rem;">
+                            <div class="progress-bar" style="width: {{ prop.porcentagem_paga }}%;"></div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Categorias da Proposta -->
+                    <div class="itens-secao">
+                        <span class="itens-titulo">Categorias</span>
+                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.35rem;">
+                            {% for item in prop.itens %}
+                                <span style="background-color: #f1f5f9; color: #475569; padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.8rem; font-weight: 500; font-family: 'Outfit', sans-serif; border: 1px solid #e2e8f0;">
+                                    {{ item.nome }}
+                                </span>
+                            {% empty %}
+                                <div style="font-size: 0.8rem; color: #94a3b8; padding: 0.5rem 0;">Sem categorias nesta proposta.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div style="text-align: center; color: #94a3b8; padding: 3rem;">
+                    Nenhuma proposta encontrada para este cliente.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Estilos extras para as parcelas interativas -->
+    <style>
+        .installment-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 0.65rem 0.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.2rem;
+            cursor: pointer;
+            background-color: #ffffff;
+            transition: all 0.2s ease;
+            text-align: center;
+            user-select: none;
+            position: relative;
+        }
+
+        .installment-card:hover {
+            border-color: #94a3b8;
+            transform: translateY(-1px);
+        }
+
+        .installment-card.paid {
+            background-color: #f0fdf4;
+            border-color: #86efac;
+            color: #16a34a;
+        }
+
+        .installment-card.pending {
+            background-color: #f8fafc;
+            border-color: #cbd5e1;
+            color: #475569;
+        }
+
+        .installment-card.late {
+            background-color: #fff5f5;
+            border-color: #fca5a5;
+            color: #ef4444;
+            box-shadow: 0 0 0 1px #fee2e2;
+        }
+
+        .installment-card .due-badge {
+            font-size: 0.6rem;
+            font-weight: 500;
+            opacity: 0.8;
+        }
+
+        /* Estilo moderno e minimalista para os inputs do modal, incluindo os do Flatpickr */
+        #formEditarProposta input:not([type="checkbox"]):not([type="file"]):not(.numInput):not(.cur-year), 
+        #formEditarProposta select:not([class*="flatpickr"]),
+        .custom-modal-card input.flatpickr-input,
+        .custom-modal-card .flatpickr-input,
+        input.flatpickr-input {
+            width: 100% !important;
+            height: 38px !important;
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            color: #334155 !important;
+            font-family: 'Outfit', sans-serif !important;
+            font-size: 0.825rem !important;
+            padding: 0.45rem 0.75rem !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 8px !important;
+            background-color: #f8fafc !important;
+            outline: none !important;
+            transition: all 0.2s ease !important;
+            cursor: pointer !important;
+            box-sizing: border-box !important;
+            display: inline-block !important;
+        }
+
+        #formEditarProposta input:not([type="checkbox"]):not([type="file"]):not(.numInput):not(.cur-year):focus,
+        #formEditarProposta select:not([class*="flatpickr"]):focus,
+        .custom-modal-card input.flatpickr-input:focus,
+        input.flatpickr-input:focus {
+            border-color: #94a3b8 !important;
+            box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.12) !important;
+            background-color: #ffffff !important;
+        }
+
+        /* Estilo minimalista customizado para o calendário dropdown do Flatpickr */
+        .flatpickr-calendar {
+            background: #ffffff !important;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.05) !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 12px !important;
+            font-family: 'Outfit', sans-serif !important;
+            padding: 6px !important;
+            width: 256px !important; /* Reduz a largura geral do calendário */
+        }
+        .flatpickr-days, .dayContainer {
+            width: 244px !important;
+            min-width: 244px !important;
+            max-width: 244px !important;
+        }
+        .flatpickr-day {
+            border-radius: 6px !important;
+            color: #334155 !important;
+            transition: all 0.15s ease;
+            max-width: 32px !important; /* Diminui o tamanho de cada dia */
+            height: 32px !important;
+            line-height: 32px !important;
+            margin: 1px !important;
+        }
+        .flatpickr-weekdays {
+            width: 244px !important;
+        }
+        span.flatpickr-weekday {
+            max-width: 34px !important;
+            width: 34px !important;
+            display: inline-block !important;
+        }
+        .flatpickr-day.selected, .flatpickr-day.selected:hover, .flatpickr-day.selected:focus {
+            background: #0f172a !important;
+            border-color: #0f172a !important;
+            color: #ffffff !important;
+            border-radius: 6px !important;
+        }
+        .flatpickr-day:hover {
+            background: #f1f5f9 !important;
+        }
+        .flatpickr-day.today {
+            border-color: #cbd5e1 !important;
+            border-radius: 6px !important;
+        }
+        .flatpickr-day.today:hover {
+            background: #f1f5f9 !important;
+            color: #334155 !important;
+        }
+        .flatpickr-months .flatpickr-month {
+            color: #0f172a !important;
+            fill: #0f172a !important;
+        }
+        .flatpickr-current-month {
+            padding: 4px 0 0 0 !important;
+            height: auto !important;
+            font-size: 0.95rem !important;
+        }
+        .flatpickr-current-month .flatpickr-monthDropdown-months {
+            font-size: 0.95rem !important;
+            font-weight: 600 !important;
+            color: #0f172a !important;
+            padding: 0 2px !important;
+            background: transparent !important;
+            border: none !important;
+        }
+        .flatpickr-current-month input.cur-year {
+            font-size: 0.95rem !important;
+            font-weight: 600 !important;
+            color: #0f172a !important;
+            vertical-align: middle !important;
+        }
+        .flatpickr-months .flatpickr-prev-month, .flatpickr-months .flatpickr-next-month {
+            height: 32px !important;
+            padding: 6px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        .flatpickr-calendar.arrowTop:after, .flatpickr-calendar.arrowTop:before {
+            border-bottom-color: #ffffff !important;
+        }
+
+        /* Hover de confirmação de estorno minimalista */
+        .btn-estorno-confirm {
+            transition: all 0.2s ease !important;
+        }
+        .btn-estorno-confirm.confirm-active {
+            background-color: #b91c1c !important;
+            border-color: #b91c1c !important;
+            animation: pulse-danger 1s infinite alternate;
+        }
+        @keyframes pulse-danger {
+            from { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.4); }
+            to { box-shadow: 0 0 0 6px rgba(185, 28, 28, 0.05); }
+        }
+    </style>
+
+    <!-- MODAL DE DETALHES DA PROPOSTA (EDITÁVEL - HORIZONTALMENTE AMPLIADO) -->
+    <div id="modalDetalhesProposta" class="custom-modal-backdrop" style="display: none; align-items: center; justify-content: center; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 1000; backdrop-filter: blur(4px); transition: opacity 0.25s ease;">
+        <div class="custom-modal-card" style="width: 95%; max-width: 900px; padding: 2rem; border-radius: 16px; background: #ffffff; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); display: flex; flex-direction: column; gap: 1.25rem; border: 1px solid #e2e8f0; position: relative;">
+            
+            <!-- Botão Fechar -->
+            <button type="button" id="btnFecharModalDetalhes" style="position: absolute; top: 1.25rem; right: 1.25rem; background: none; border: none; font-size: 1.5rem; color: #94a3b8; cursor: pointer; transition: color 0.2s;">
+                &times;
+            </button>
+
+            <!-- Header do Modal -->
+            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem; margin-top: 0.5rem;">
+                <div>
+                    <span style="font-size: 0.7rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 2px;">Editar Proposta</span>
+                    <h3 id="modalCodigo" style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin: 0; font-family: 'Outfit', sans-serif;"></h3>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <select id="editStatus" name="status" style="font-family: 'Outfit', sans-serif; font-size: 0.8rem; font-weight: 600; padding: 0.3rem 1.5rem 0.3rem 0.75rem; border-radius: 50px; border: 1px solid #cbd5e1; outline: none; background-color: #f8fafc; cursor: pointer; transition: all 0.2s;">
+                        <option value="Fechada">Fechada</option>
+                        <option value="Em análise">Em análise</option>
+                        <option value="Não fechada">Não fechada</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Form/Content do Modal -->
+            <form id="formEditarProposta" style="display: flex; flex-direction: column; gap: 1.25rem; max-height: 68vh; overflow-y: auto; padding-right: 4px;">
+                {% csrf_token %}
+                <input type="hidden" id="editPropostaId">
+                <input type="hidden" id="editParcelasPagas" name="parcelas_pagas">
+
+                <!-- Prazos e Datas -->
+                <div id="modalPrazosSecao" style="background-color: #f8fafc; border-radius: 12px; padding: 1.25rem; border: 1px solid #f1f5f9;">
+                    <h4 style="font-size: 0.75rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 1rem 0; font-family: 'Outfit', sans-serif;">Prazos e Datas</h4>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.7rem; color: #94a3b8; display: block; font-weight: 600; margin-bottom: 4px;">Data de Aceite</label>
+                            <input type="date" id="editDataAceite" name="data_aceite" style="width: 100%;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.7rem; color: #94a3b8; display: block; font-weight: 600; margin-bottom: 4px;">Recebimento Material</label>
+                            <input type="date" id="editPrazoMaterial" name="prazo_material" style="width: 100%;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.7rem; color: #94a3b8; display: block; font-weight: 600; margin-bottom: 4px;">Instalação Esquadrias</label>
+                            <input type="date" id="editPrazoInstalacao" name="prazo_instalacao" style="width: 100%;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.7rem; color: #94a3b8; display: block; font-weight: 600; margin-bottom: 4px;">Data Final</label>
+                            <input type="date" id="editDataFinal" name="data_final" style="width: 100%;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seção Financeira -->
+                <div id="modalFinanceiroSecao" style="border: 1px solid #f1f5f9; border-radius: 12px; padding: 1.25rem; background-color: #ffffff; display: flex; flex-direction: column; gap: 1rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h4 style="font-size: 0.75rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; margin: 0; font-family: 'Outfit', sans-serif;">Financeiro</h4>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <label style="font-size: 0.75rem; color: #475569; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none;">
+                                <input type="checkbox" id="editAtrasado" name="pagamento_atrasado" value="true" style="cursor: pointer; width: 15px; height: 15px;">
+                                Pagamento com Atraso Geral
+                            </label>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.7rem; color: #94a3b8; display: block; font-weight: 600; margin-bottom: 4px;">Valor Total (R$)</label>
+                            <input type="number" step="0.01" id="editValorTotal" name="valor_total" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.4rem 0.6rem; font-family: 'Outfit', sans-serif; font-size: 0.8rem; color: #334155; font-weight: 600;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.7rem; color: #94a3b8; display: block; font-weight: 600; margin-bottom: 4px;">Desconto (R$)</label>
+                            <input type="number" step="0.01" id="editDesconto" name="desconto" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.4rem 0.6rem; font-family: 'Outfit', sans-serif; font-size: 0.8rem; color: #334155; font-weight: 600;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.7rem; color: #94a3b8; display: block; font-weight: 600; margin-bottom: 4px;">Primeiro Pagamento</label>
+                            <input type="date" id="editPrimeiroPagamento" name="data_primeiro_pagamento" style="width: 100%;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.7rem; color: #94a3b8; display: block; font-weight: 600; margin-bottom: 4px;">Nº de Parcelas</label>
+                            <input type="number" min="1" id="editTotalParcelas" name="total_parcelas" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.4rem 0.6rem; font-family: 'Outfit', sans-serif; font-size: 0.8rem; color: #334155; font-weight: 600;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.7rem; color: #94a3b8; display: block; font-weight: 600; margin-bottom: 4px;">Forma de Pagamento</label>
+                            <input type="text" id="editFormaPagamento" name="forma_pagamento" style="width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.4rem 0.6rem; font-family: 'Outfit', sans-serif; font-size: 0.8rem; color: #334155;">
+                        </div>
+                    </div>
+
+                    <!-- Controle Interativo de Parcelas Pagas -->
+                    <div style="border-top: 1px dashed #e2e8f0; padding-top: 1rem; margin-top: 0.5rem;">
+                        <span style="font-size: 0.75rem; color: #475569; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 0.75rem;">Status das Parcelas (Clique para Pagar ou Ver detalhes)</span>
+                        <div id="gridParcelasControl" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5rem;">
+                            <!-- Gerado dinamicamente via JS -->
+                        </div>
+                    </div>
+
+                    <!-- PAINEL DE AÇÃO DE PARCELA (PAGAMENTO / COMPROVANTE) -->
+                    <div id="panelAcaoParcela" style="display: none; background-color: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 1.25rem; margin-top: 0.5rem; flex-direction: column; gap: 1rem;">
+                        <h5 id="acaoParcelaTitulo" style="font-size: 0.85rem; font-weight: 700; color: #1e293b; margin: 0; font-family: 'Outfit', sans-serif;"></h5>
+                        
+                        <!-- Registrar Pagamento -->
+                        <div id="subFormPagarParcela" style="display: none; flex-direction: column; gap: 0.75rem;">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                                <div>
+                                    <label style="font-size: 0.7rem; color: #475569; display: block; font-weight: 700; margin-bottom: 4px;">Data do Pagamento *</label>
+                                    <input type="date" id="pagtoData" style="width: 100%;">
+                                </div>
+                                <div>
+                                    <label style="font-size: 0.7rem; color: #475569; display: block; font-weight: 700; margin-bottom: 4px;">Anexar Comprovante (Opcional)</label>
+                                    <div style="position: relative;">
+                                        <input type="file" id="pagtoComprovante" style="display: none;">
+                                        <button type="button" id="btnUploadComprovante" class="btn-erp" style="height: 38px; width: 100%; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; border: 1px dashed #cbd5e1; background-color: #f8fafc; cursor: pointer; border-radius: 8px; font-weight: 500; transition: all 0.2s;">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.7;">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                                <polyline points="17 8 12 3 7 8"></polyline>
+                                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                                            </svg>
+                                            <span id="uploadButtonText">Escolher Arquivo</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">
+                                <button type="button" id="btnCancelarPagtoParcela" class="btn-erp" style="height: 36px; padding: 0 1rem; font-size: 0.8rem;">Cancelar</button>
+                                <button type="button" id="btnConfirmarPagtoParcela" class="btn-erp btn-action-primary" style="height: 36px; padding: 0 1.25rem; font-size: 0.8rem; background-color: #16a34a; border-color: #16a34a; color: #ffffff; font-weight: 600;">Confirmar Pagamento</button>
+                            </div>
+                        </div>
+
+                        <!-- Visualizar Detalhes / Estornar Pagamento -->
+                        <div id="subFormEstornarParcela" style="display: none; flex-direction: column; gap: 0.75rem;">
+                            <div style="font-size: 0.8rem; color: #475569; display: flex; flex-direction: column; gap: 0.35rem;">
+                                <div>Pago em: <strong id="lblDataPagamento" style="color: #1e293b;"></strong></div>
+                                <div id="lblComprovanteContainer">Comprovante: <a id="lnkComprovante" href="#" target="_blank" style="color: #2563eb; text-decoration: underline; font-weight: 600;">Visualizar Comprovante</a></div>
+                            </div>
+                            <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem;">
+                                <button type="button" id="btnCancelarEstornoParcela" class="btn-erp" style="height: 36px; padding: 0 1rem; font-size: 0.8rem;">Fechar</button>
+                                <button type="button" id="btnConfirmarEstornoParcela" class="btn-erp" style="height: 36px; padding: 0 1.25rem; font-size: 0.8rem; background-color: #ef4444; border-color: #ef4444; color: #ffffff; font-weight: 600;">Estornar Pagamento</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progresso do Pagamento -->
+                    <div style="border-top: 1px dashed #e2e8f0; padding-top: 1rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <span style="font-size: 0.7rem; color: #94a3b8; font-weight: 600;">Progresso Real de Pagamento</span>
+                            <span id="modalProgressoTexto" style="font-size: 0.7rem; color: #334155; font-weight: 700;">0% Pago</span>
+                        </div>
+                        <div class="progress-container">
+                            <div id="modalProgressBar" class="progress-bar"></div>
+                        </div>
+                    </div>
+
+                    <!-- Resumo Dinâmico Financeiro -->
+                    <div style="background-color: #f8fafc; border-radius: 8px; padding: 0.75rem; display: flex; justify-content: space-between; align-items: center; border: 1px solid #f1f5f9;">
+                        <div>
+                            <span style="font-size: 0.65rem; color: #94a3b8; display: block; font-weight: 600;">VALOR TOTAL PAGO</span>
+                            <span id="calcValorPago" style="font-size: 0.9rem; font-weight: 700; color: #16a34a;">R$ 0,00</span>
+                        </div>
+                        <div style="text-align: right;">
+                            <span style="font-size: 0.65rem; color: #94a3b8; display: block; font-weight: 600;">SALDO RESTANTE (FALTA PAGAR)</span>
+                            <span id="calcValorRestante" style="font-size: 0.9rem; font-weight: 700; color: #ef4444;">R$ 0,00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seção Simples (Para Em aberto / Não Fechadas) -->
+                <div id="modalSemFinanceiroInfo" style="background-color: #f8fafc; border-radius: 12px; padding: 1.25rem; border: 1px solid #f1f5f9; display: none;">
+                    <div style="text-align: center; color: #64748b; font-size: 0.85rem;">
+                        Esta proposta está com status <strong id="modalStatusSemFinanceiro"></strong>. Informações de pagamento e prazos de instalação estarão disponíveis assim que a proposta for fechada.
+                    </div>
+                </div>
+
+                <!-- PDF da Proposta e Ações -->
+                <div style="display: flex; gap: 1rem; align-items: center; justify-content: space-between;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 0.75rem 1rem; flex-grow: 1;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                        </svg>
+                        <div style="overflow: hidden;">
+                            <h5 style="font-size: 0.75rem; font-weight: 700; color: #1e3a8a; margin: 0; font-family: 'Outfit', sans-serif;">PDF da Proposta</h5>
+                            <p style="font-size: 0.65rem; color: #2563eb; margin: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">Orçamento detalhado comercial</p>
+                        </div>
+                    </div>
+                    <a id="modalPdfLink" href="#" target="_blank" class="btn-erp" style="height: 36px; padding: 0 1rem; text-decoration: none; display: flex; align-items: center; gap: 0.5rem; border-color: #2563eb; color: #2563eb; background-color: #ffffff;">
+                        Visualizar PDF
+                    </a>
+                </div>
+
+                <!-- Botões de Ação do Formulário -->
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; border-top: 1px solid #f1f5f9; padding-top: 1.25rem; margin-top: 0.5rem;">
+                    <button type="button" id="btnCancelarEdicao" class="btn-erp" style="height: 42px; padding: 0 1.5rem;">Cancelar</button>
+                    <button type="submit" id="btnSalvarEdicao" class="btn-erp btn-action-primary" style="height: 42px; padding: 0 2rem; background-color: #0f172a; border-color: #0f172a; color: #ffffff; font-weight: 600;">Salvar Alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMAÇÃO DE EXCLUSÃO CUSTOMIZADO -->
+    <div id="modalConfirmarExclusao" class="custom-modal-backdrop" style="display: none; align-items: center; justify-content: center; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 12000; backdrop-filter: blur(4px); transition: opacity 0.25s ease;">
+        <div class="custom-modal-card" style="width: 90%; max-width: 400px; padding: 1.5rem; border-radius: 12px; background: #ffffff; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); display: flex; flex-direction: column; gap: 1rem; border: 1px solid #e2e8f0; text-align: center;">
+            <div style="color: #ef4444; display: flex; justify-content: center;">
+                <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+            </div>
+            <h4 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin: 0; font-family: 'Outfit', sans-serif;">Confirmar Exclusão</h4>
+            <p style="font-size: 0.85rem; color: #475569; margin: 0; font-family: 'Outfit', sans-serif;">Tem certeza que deseja remover a proposta <strong id="excluirPropostaCodigo"></strong>?</p>
+            <div style="display: flex; gap: 0.5rem; justify-content: center; margin-top: 0.5rem;">
+                <button type="button" id="btnCancelarExclusao" class="btn-erp" style="height: 36px; padding: 0 1rem; font-size: 0.8rem;">Cancelar</button>
+                <button type="button" id="btnConfirmarExclusaoProposta" class="btn-erp" style="height: 36px; padding: 0 1rem; font-size: 0.8rem; background-color: #ef4444; border-color: #ef4444; color: #ffffff; font-weight: 600;">Excluir</button>
+            </div>
+        </div>
+    </div>
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" style="position: fixed; bottom: 24px; right: 24px; z-index: 11000; display: flex; flex-direction: column; gap: 8px; pointer-events: none;"></div>
+
+    <!-- Script JavaScript para lidar com o modal e a edição dinâmica -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.proposta-card');
+            const modal = document.getElementById('modalDetalhesProposta');
+            const btnFechar = document.getElementById('btnFecharModalDetalhes');
+            const btnCancelar = document.getElementById('btnCancelarEdicao');
+            const form = document.getElementById('formEditarProposta');
+
+            // Inputs e Seções
+            const mCodigo = document.getElementById('modalCodigo');
+            const editPropostaId = document.getElementById('editPropostaId');
+            const editStatus = document.getElementById('editStatus');
+            const editParcelasPagas = document.getElementById('editParcelasPagas');
+            const editDataAceite = document.getElementById('editDataAceite');
+            const editPrazoMaterial = document.getElementById('editPrazoMaterial');
+            const editPrazoInstalacao = document.getElementById('editPrazoInstalacao');
+            const editDataFinal = document.getElementById('editDataFinal');
+            const editPrimeiroPagamento = document.getElementById('editPrimeiroPagamento');
+            const editValorTotal = document.getElementById('editValorTotal');
+            const editDesconto = document.getElementById('editDesconto');
+            const editTotalParcelas = document.getElementById('editTotalParcelas');
+            const editFormaPagamento = document.getElementById('editFormaPagamento');
+            const editAtrasado = document.getElementById('editAtrasado');
+
+            const mFinanceiroSecao = document.getElementById('modalFinanceiroSecao');
+            const mPrazosSecao = document.getElementById('modalPrazosSecao');
+            const mSemFinanceiroInfo = document.getElementById('modalSemFinanceiroInfo');
+            const mStatusSemFinanceiro = document.getElementById('modalStatusSemFinanceiro');
+            const gridParcelasControl = document.getElementById('gridParcelasControl');
+
+            // Painel de ação de parcela
+            const panelAcaoParcela = document.getElementById('panelAcaoParcela');
+            const acaoParcelaTitulo = document.getElementById('acaoParcelaTitulo');
+            const subFormPagarParcela = document.getElementById('subFormPagarParcela');
+            const subFormEstornarParcela = document.getElementById('subFormEstornarParcela');
+            const pagtoData = document.getElementById('pagtoData');
+            const pagtoComprovante = document.getElementById('pagtoComprovante');
+            const btnUploadComprovante = document.getElementById('btnUploadComprovante');
+            const uploadButtonText = document.getElementById('uploadButtonText');
+
+            const btnCancelarPagto = document.getElementById('btnCancelarPagtoParcela');
+            const btnConfirmarPagto = document.getElementById('btnConfirmarPagtoParcela');
+            const btnCancelarEstorno = document.getElementById('btnCancelarEstornoParcela');
+            const btnConfirmarEstorno = document.getElementById('btnConfirmarEstornoParcela');
+            const lblDataPagamento = document.getElementById('lblDataPagamento');
+            const lblComprovanteContainer = document.getElementById('lblComprovanteContainer');
+            const lnkComprovante = document.getElementById('lnkComprovante');
+
+            const mProgressoTexto = document.getElementById('modalProgressoTexto');
+            const mProgressBar = document.getElementById('modalProgressBar');
+            const calcValorPago = document.getElementById('calcValorPago');
+            const calcValorRestante = document.getElementById('calcValorRestante');
+
+            const mPdfLink = document.getElementById('modalPdfLink');
+
+            // Inicializar Flatpickr nos inputs de data
+            const flatpickrConfig = {
+                locale: "pt",
+                dateFormat: "Y-m-d",
+                altInput: true,
+                altFormat: "d/m/Y",
+                allowInput: true,
+                static: true
+            };
+            const fpAceite = flatpickr(editDataAceite, flatpickrConfig);
+            const fpMaterial = flatpickr(editPrazoMaterial, flatpickrConfig);
+            const fpInstalacao = flatpickr(editPrazoInstalacao, flatpickrConfig);
+            const fpFinal = flatpickr(editDataFinal, flatpickrConfig);
+            const fpPrimeiro = flatpickr(editPrimeiroPagamento, {
+                ...flatpickrConfig,
+                onChange: function() {
+                    atualizarCalculosFinanceiros();
+                }
+            });
+            const fpPagto = flatpickr(pagtoData, flatpickrConfig);
+
+            // Valores de estado local
+            let localTotal = 0;
+            let localDesconto = 0;
+            let localTotalParcelas = 1;
+            let localParcelasPagas = 0;
+            let localParcelas = []; // Lista de parcelas vindas do banco
+            let selectedParcelaId = null;
+
+            // Função para exibir Toast minimalista
+            function showToast(message, type = 'success') {
+                const toast = document.createElement('div');
+                toast.style.padding = '0.75rem 1.25rem';
+                toast.style.borderRadius = '8px';
+                toast.style.color = '#ffffff';
+                toast.style.fontSize = '0.85rem';
+                toast.style.fontWeight = '600';
+                toast.style.fontFamily = "'Outfit', sans-serif";
+                toast.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)';
+                toast.style.transition = 'all 0.3s ease';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.display = 'flex';
+                toast.style.alignItems = 'center';
+                toast.style.gap = '8px';
+                toast.style.pointerEvents = 'auto';
+
+                if (type === 'success') {
+                    toast.style.backgroundColor = '#10b981'; // Emerald 500
+                } else if (type === 'error') {
+                    toast.style.backgroundColor = '#ef4444'; // Red 500
+                } else {
+                    toast.style.backgroundColor = '#3b82f6'; // Blue 500
+                }
+
+                toast.textContent = message;
+                const container = document.getElementById('toastContainer');
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '1';
+                    toast.style.transform = 'translateY(0)';
+                }, 50);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(-10px)';
+                    setTimeout(() => {
+                        toast.remove();
+                    }, 300);
+                }, 3000);
+            }
+
+            // Lógica do botão de upload minimalista
+            btnUploadComprovante.addEventListener('click', function() {
+                pagtoComprovante.click();
+            });
+
+            pagtoComprovante.addEventListener('change', function() {
+                if (pagtoComprovante.files.length > 0) {
+                    const filename = pagtoComprovante.files[0].name;
+                    uploadButtonText.textContent = filename.length > 25 ? filename.substring(0, 22) + '...' : filename;
+                    btnUploadComprovante.style.borderColor = '#16a34a';
+                    btnUploadComprovante.style.backgroundColor = '#f0fdf4';
+                    btnUploadComprovante.style.color = '#16a34a';
+                } else {
+                    uploadButtonText.textContent = 'Escolher Arquivo';
+                    btnUploadComprovante.style.borderColor = '#cbd5e1';
+                    btnUploadComprovante.style.backgroundColor = '#f8fafc';
+                    btnUploadComprovante.style.color = '#475569';
+                }
+            });
+
+            function formatarBRL(valor) {
+                return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            }
+
+            // Formata data YYYY-MM-DD para DD/MM/YYYY
+            function formatarDataBR(dataStr) {
+                if (!dataStr) return '-';
+                const parts = dataStr.split('-');
+                if (parts.length === 3) {
+                    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+                }
+                return dataStr;
+            }
+
+            // Atualiza os cálculos financeiros em tempo real no modal
+            function atualizarCalculosFinanceiros() {
+                localTotal = parseFloat(editValorTotal.value) || 0;
+                localDesconto = parseFloat(editDesconto.value) || 0;
+                localTotalParcelas = parseInt(editTotalParcelas.value) || 1;
+                if (localTotalParcelas < 1) localTotalParcelas = 1;
+
+                // Garante limites nas parcelas pagas
+                if (localParcelasPagas > localTotalParcelas) {
+                    localParcelasPagas = localTotalParcelas;
+                }
+                editParcelasPagas.value = localParcelasPagas;
+
+                // Cálculo da parcela individual e totais
+                const valorParcela = localTotal / localTotalParcelas;
+                
+                // Soma real das parcelas que estão marcadas como pagas no array
+                const pagasCount = localParcelas.filter(p => p.paga).length;
+                const totalPago = valorParcela * pagasCount;
+                const totalRestante = localTotal - totalPago;
+
+                // Atualiza progresso
+                const porcentagem = localTotalParcelas > 0 ? Math.round((pagasCount / localTotalParcelas) * 100) : 0;
+                mProgressoTexto.textContent = `${porcentagem}% Pago`;
+                mProgressBar.style.width = `${porcentagem}%`;
+
+                // Elementos calculados
+                calcValorPago.textContent = formatarBRL(totalPago);
+                calcValorRestante.textContent = formatarBRL(totalRestante);
+
+                // Renderiza o grid de parcelas
+                renderizarGridParcelas(valorParcela);
+            }
+
+            // Renderiza os cards das parcelas interativas
+            function renderizarGridParcelas(valorParcela) {
+                gridParcelasControl.innerHTML = '';
+                const hojeStr = new Date().toISOString().split('T')[0];
+
+                for (let i = 1; i <= localTotalParcelas; i++) {
+                    const card = document.createElement('div');
+                    
+                    // Busca info da parcela no array de parcelas reais
+                    const parcelaReal = localParcelas.find(p => p.numero === i);
+                    
+                    let isPaga = false;
+                    let dataVenc = '';
+                    let dataVencBR = '';
+                    let dataPagtoBR = '';
+                    let comprUrl = '';
+                    let idParcela = null;
+
+                    if (parcelaReal) {
+                        isPaga = parcelaReal.paga;
+                        dataVenc = parcelaReal.data_vencimento;
+                        dataVencBR = parcelaReal.data_vencimento_br;
+                        dataPagtoBR = parcelaReal.data_pagamento_br;
+                        comprUrl = parcelaReal.comprovante_url;
+                        idParcela = parcelaReal.id;
+                    } else {
+                        // Preview temporário se o usuário mudar o total de parcelas no input
+                        isPaga = i <= localParcelasPagas;
+                        // Calcula vencimento estimado
+                        const primeiroVenc = editPrimeiroPagamento.value || hojeStr;
+                        const dateObj = new Date(primeiroVenc + 'T00:00:00');
+                        dateObj.setMonth(dateObj.getMonth() + (i - 1));
+                        dataVenc = dateObj.toISOString().split('T')[0];
+                        dataVencBR = formatarDataBR(dataVenc);
+                    }
+
+                    // Determina se a parcela está atrasada (não paga e vencimento no passado)
+                    const isAtrasada = !isPaga && dataVenc && (dataVenc < hojeStr);
+
+                    let statusClass = 'pending';
+                    let statusLabel = 'Pendente';
+                    if (isPaga) {
+                        statusClass = 'paid';
+                        statusLabel = 'Paga';
+                    } else if (isAtrasada) {
+                        statusClass = 'late';
+                        statusLabel = 'Atrasada';
+                    }
+
+                    card.className = `installment-card ${statusClass}`;
+                    card.innerHTML = `
+                        <span style="font-size: 0.75rem; font-weight: 700;">Parcela ${i}</span>
+                        <span style="font-size: 0.75rem; font-weight: 700;">${formatarBRL(valorParcela)}</span>
+                        <span class="due-badge" style="font-size: 0.65rem;">Venc: ${dataVencBR}</span>
+                        <span style="font-size: 0.65rem; font-weight: 600; text-transform: uppercase;">${statusLabel}</span>
+                    `;
+
+                    // Ao clicar na parcela, abre o painel de pagamentos (se ela existir no banco)
+                    card.addEventListener('click', function() {
+                        if (!idParcela) {
+                            showToast('Salve as alterações da proposta primeiro para gerar as novas parcelas.', 'error');
+                            return;
+                        }
+                        abrirPainelAcaoParcela(idParcela, i, isPaga, dataVenc, dataPagtoBR, comprUrl);
+                    });
+
+                    gridParcelasControl.appendChild(card);
+                }
+            }
+
+            // Exibe o painel de pagamento/estorno de uma parcela específica
+            function abrirPainelAcaoParcela(id, numero, paga, dataVenc, dataPagtoBR, comprUrl) {
+                selectedParcelaId = id;
+                panelAcaoParcela.style.display = 'flex';
+                acaoParcelaTitulo.textContent = `Parcela ${numero} - Controle de Recebimento`;
+
+                // Reseta estado do botão de estorno se necessário
+                btnConfirmarEstorno.classList.remove('confirm-active');
+                btnConfirmarEstorno.textContent = 'Estornar Pagamento';
+
+                if (!paga) {
+                    // Exibe formulário para Pagar
+                    subFormPagarParcela.style.display = 'flex';
+                    subFormEstornarParcela.style.display = 'none';
+                    // Define data padrão de hoje via Flatpickr
+                    fpPagto.setDate(new Date().toISOString().split('T')[0]);
+                    pagtoComprovante.value = '';
+                    uploadButtonText.textContent = 'Escolher Arquivo';
+                    btnUploadComprovante.style.borderColor = '#cbd5e1';
+                    btnUploadComprovante.style.backgroundColor = '#f8fafc';
+                    btnUploadComprovante.style.color = '#475569';
+                } else {
+                    // Exibe detalhes e opção de estornar
+                    subFormPagarParcela.style.display = 'none';
+                    subFormEstornarParcela.style.display = 'flex';
+                    lblDataPagamento.textContent = dataPagtoBR || '-';
+
+                    if (comprUrl) {
+                        lblComprovanteContainer.style.display = 'block';
+                        lnkComprovante.href = comprUrl;
+                    } else {
+                        lblComprovanteContainer.style.display = 'none';
+                    }
+                }
+                
+                // Rola o formulário até o painel
+                panelAcaoParcela.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            // Fechar painel de ação da parcela
+            function fecharPainelAcaoParcela() {
+                panelAcaoParcela.style.display = 'none';
+                selectedParcelaId = null;
+            }
+            btnCancelarPagto.addEventListener('click', fecharPainelAcaoParcela);
+            btnCancelarEstorno.addEventListener('click', fecharPainelAcaoParcela);
+
+            // Confirmar Pagamento da Parcela (Fetch POST)
+            btnConfirmarPagto.addEventListener('click', function() {
+                if (!selectedParcelaId) return;
+                const dataPag = pagtoData.value;
+                if (!dataPag) {
+                    showToast('A data de pagamento é obrigatória.', 'error');
+                    return;
+                }
+
+                const url = `/clientes/parcelas/${selectedParcelaId}/pagar/`;
+                const formData = new FormData();
+                formData.append('data_pagamento', dataPag);
+                
+                const token = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                formData.append('csrfmiddlewaretoken', token);
+
+                if (pagtoComprovante.files.length > 0) {
+                    formData.append('comprovante', pagtoComprovante.files[0]);
+                }
+
+                btnConfirmarPagto.disabled = true;
+                btnConfirmarPagto.textContent = 'Enviando...';
+
+                fetch(url, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1000);
+                    } else {
+                        showToast('Erro ao pagar parcela: ' + data.message, 'error');
+                        btnConfirmarPagto.disabled = false;
+                        btnConfirmarPagto.textContent = 'Confirmar Pagamento';
+                    }
+                })
+                .catch(error => {
+                    console.error('Erro:', error);
+                    showToast('Ocorreu um erro ao processar o pagamento.', 'error');
+                    btnConfirmarPagto.disabled = false;
+                    btnConfirmarPagto.textContent = 'Confirmar Pagamento';
+                });
+            });
+
+            // Estornar Pagamento da Parcela (Fetch POST - Confirmação de dois estados minimalista)
+            btnConfirmarEstorno.className = 'btn-erp btn-estorno-confirm';
+            btnConfirmarEstorno.addEventListener('click', function() {
+                if (!selectedParcelaId) return;
+                
+                if (!btnConfirmarEstorno.classList.contains('confirm-active')) {
+                    btnConfirmarEstorno.classList.add('confirm-active');
+                    btnConfirmarEstorno.textContent = 'Confirmar Estorno?';
+                    
+                    // Reseta o estado após 3 segundos de inatividade
+                    setTimeout(() => {
+                        btnConfirmarEstorno.classList.remove('confirm-active');
+                        btnConfirmarEstorno.textContent = 'Estornar Pagamento';
+                    }, 3000);
+                    return;
+                }
+
+                const url = `/clientes/parcelas/${selectedParcelaId}/estornar/`;
+                const formData = new FormData();
+                const token = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                formData.append('csrfmiddlewaretoken', token);
+
+                btnConfirmarEstorno.disabled = true;
+                btnConfirmarEstorno.textContent = 'Processando...';
+
+                fetch(url, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1000);
+                    } else {
+                        showToast('Erro ao estornar parcela: ' + data.message, 'error');
+                        btnConfirmarEstorno.disabled = false;
+                        btnConfirmarEstorno.classList.remove('confirm-active');
+                        btnConfirmarEstorno.textContent = 'Estornar Pagamento';
+                    }
+                })
+                .catch(error => {
+                    console.error('Erro:', error);
+                    showToast('Ocorreu um erro ao processar o estorno.', 'error');
+                    btnConfirmarEstorno.disabled = false;
+                    btnConfirmarEstorno.classList.remove('confirm-active');
+                    btnConfirmarEstorno.textContent = 'Estornar Pagamento';
+                });
+            });
+
+            // Ouvintes de mudança do status da proposta no select do modal
+            editStatus.addEventListener('change', function() {
+                const status = editStatus.value;
+                if (status === 'Fechada') {
+                    mFinanceiroSecao.style.display = 'flex';
+                    mPrazosSecao.style.display = 'block';
+                    mSemFinanceiroInfo.style.display = 'none';
+                    atualizarCalculosFinanceiros();
+                } else {
+                    mFinanceiroSecao.style.display = 'none';
+                    mPrazosSecao.style.display = 'none';
+                    mSemFinanceiroInfo.style.display = 'block';
+                    mStatusSemFinanceiro.textContent = status;
+                }
+            });
+
+            // Abre o modal ao clicar nos cards de propostas
+            cards.forEach(card => {
+                card.addEventListener('click', function() {
+                    const id = card.getAttribute('data-id');
+                    const codigo = card.getAttribute('data-codigo');
+                    const status = card.getAttribute('data-status');
+                    const pdf = card.getAttribute('data-pdf');
+
+                    const rawAceite = card.getAttribute('data-raw-aceite');
+                    const rawMaterial = card.getAttribute('data-raw-material');
+                    const rawInstalacao = card.getAttribute('data-raw-instalacao');
+                    const rawFinal = card.getAttribute('data-raw-final');
+                    const rawPrimeiroPagto = card.getAttribute('data-raw-primeiro-pagamento');
+
+                    const rawTotal = parseFloat(card.getAttribute('data-raw-total')) || 0;
+                    const rawDesconto = parseFloat(card.getAttribute('data-raw-desconto')) || 0;
+                    const formaPagto = card.getAttribute('data-forma-pagamento');
+                    const atrasado = card.getAttribute('data-atrasado') === 'Sim';
+
+                    localParcelasPagas = parseInt(card.getAttribute('data-parcelas-pagas')) || 0;
+                    localTotalParcelas = parseInt(card.getAttribute('data-total-parcelas')) || 1;
+
+                    // Recupera e parseia parcelas individuais passadas como JSON
+                    localParcelas = JSON.parse(card.getAttribute('data-parcelas-json') || '[]');
+
+                    // Preenche campos do formulário
+                    editPropostaId.value = id;
+                    mCodigo.textContent = codigo;
+                    editStatus.value = status;
+
+                    // Datas via Flatpickr
+                    fpAceite.setDate(rawAceite || '');
+                    fpMaterial.setDate(rawMaterial || '');
+                    fpInstalacao.setDate(rawInstalacao || '');
+                    fpFinal.setDate(rawFinal || '');
+                    fpPrimeiro.setDate(rawPrimeiroPagto || '');
+
+                    // Financeiro
+                    editValorTotal.value = rawTotal;
+                    editDesconto.value = rawDesconto;
+                    editTotalParcelas.value = localTotalParcelas;
+                    editFormaPagamento.value = formaPagto;
+                    editAtrasado.checked = atrasado;
+                    editParcelasPagas.value = localParcelasPagas;
+
+                    // Preenche PDF link
+                    if (pdf && pdf !== '#') {
+                        mPdfLink.href = pdf;
+                        mPdfLink.style.display = 'inline-flex';
+                    } else {
+                        mPdfLink.href = `javascript:showToast('PDF da proposta comercial ${codigo} gerado com sucesso!', 'info')`;
+                    }
+
+                    // Esconde painel de parcelas ao abrir
+                    fecharPainelAcaoParcela();
+
+                    // Força trigger no select de status para mostrar/esconder seções
+                    editStatus.dispatchEvent(new Event('change'));
+
+                    // Abre o modal
+                    modal.style.display = 'flex';
+                });
+            });
+
+            // Fechar modal
+            function fecharModal() {
+                modal.style.display = 'none';
+            }
+            btnFechar.addEventListener('click', fecharModal);
+            btnCancelar.addEventListener('click', fecharModal);
+            window.addEventListener('click', function(event) {
+                if (event.target === modal) {
+                    fecharModal();
+                }
+            });
+
+            // Envio do Formulário via Fetch (AJAX POST)
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const id = editPropostaId.value;
+                const url = `/clientes/propostas/${id}/editar/`;
+                
+                const formData = new FormData(form);
+                formData.append('status', editStatus.value);
+
+                const btnSalvar = document.getElementById('btnSalvarEdicao');
+                const originalText = btnSalvar.textContent;
+                btnSalvar.disabled = true;
+                btnSalvar.textContent = 'Salvando...';
+
+                fetch(url, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        setTimeout(() => {
+                            window.location.reload(); // Recarrega para atualizar os KPIs e visualizações
+                        }, 1000);
+                    } else {
+                        showToast('Erro ao salvar proposta: ' + data.message, 'error');
+                        btnSalvar.disabled = false;
+                        btnSalvar.textContent = originalText;
+                    }
+                })
+                .catch(error => {
+                    console.error('Erro:', error);
+                    showToast('Ocorreu um erro ao processar a requisição.', 'error');
+                    btnSalvar.disabled = false;
+                    btnSalvar.textContent = originalText;
+                });
+            });
+
+            // Modal de Confirmação de Exclusão Customizado
+            const modalExclusao = document.getElementById('modalConfirmarExclusao');
+            const excluirPropostaCodigo = document.getElementById('excluirPropostaCodigo');
+            const btnCancelarExclusao = document.getElementById('btnCancelarExclusao');
+            const btnConfirmarExclusaoProposta = document.getElementById('btnConfirmarExclusaoProposta');
+            let propostaIdParaExcluir = null;
+            let botaoDeletarAtivo = null;
+
+            // Lógica de exclusão de proposta
+            const btnsDeletar = document.querySelectorAll('.btn-deletar-proposta');
+            btnsDeletar.forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.stopPropagation(); // Evita abrir o modal da proposta
+                    
+                    propostaIdParaExcluir = btn.getAttribute('data-id');
+                    const codigo = btn.getAttribute('data-codigo');
+                    botaoDeletarAtivo = btn;
+                    
+                    excluirPropostaCodigo.textContent = codigo;
+                    modalExclusao.style.display = 'flex';
+                });
+            });
+
+            btnCancelarExclusao.addEventListener('click', function() {
+                modalExclusao.style.display = 'none';
+                propostaIdParaExcluir = null;
+                botaoDeletarAtivo = null;
+            });
+
+            btnConfirmarExclusaoProposta.addEventListener('click', function() {
+                if (!propostaIdParaExcluir) return;
+                
+                const url = `/clientes/propostas/${propostaIdParaExcluir}/excluir/`;
+                const formData = new FormData();
+                const token = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                formData.append('csrfmiddlewaretoken', token);
+                
+                btnConfirmarExclusaoProposta.disabled = true;
+                if (botaoDeletarAtivo) botaoDeletarAtivo.disabled = true;
+                
+                fetch(url, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    modalExclusao.style.display = 'none';
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1000);
+                    } else {
+                        showToast('Erro ao excluir proposta: ' + data.message, 'error');
+                        btnConfirmarExclusaoProposta.disabled = false;
+                        if (botaoDeletarAtivo) botaoDeletarAtivo.disabled = false;
+                    }
+                })
+                .catch(error => {
+                    console.error('Erro:', error);
+                    showToast('Ocorreu um erro ao excluir a proposta.', 'error');
+                    modalExclusao.style.display = 'none';
+                    btnConfirmarExclusaoProposta.disabled = false;
+                    if (botaoDeletarAtivo) botaoDeletarAtivo.disabled = false;
+                });
+            });
+
+            // Fecha modal ao clicar fora dele
+            window.addEventListener('click', function(event) {
+                if (event.target === modalExclusao) {
+                    modalExclusao.style.display = 'none';
+                    propostaIdParaExcluir = null;
+                    botaoDeletarAtivo = null;
+                }
+            });
+        });
+    </script>
+{% endblock %}

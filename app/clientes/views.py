@@ -196,3 +196,206 @@ def cliente_excluir(request, cliente_id):
     return JsonResponse({'success': False, 'message': 'Método não permitido.'}, status=405)
 
 
+@login_required(login_url='auth')
+def cliente_propostas(request, cliente_id):
+    cliente = get_object_or_404(Cliente, id=cliente_id)
+    
+    # Se o cliente não tem propostas no banco ou tem dados antigos, limpamos para recriar com as categorias corretas
+    propostas_existentes = Proposta.objects.filter(cliente=cliente)
+    tem_dados_antigos = False
+    if propostas_existentes.exists():
+        for p in propostas_existentes:
+            if p.status == 'Fechada' and not p.data_aceite:
+                tem_dados_antigos = True
+                break
+            for item in p.itens.all():
+                if item.nome not in ['Esquadrias', 'Pele de vidro', 'Guarda corpo']:
+                    tem_dados_antigos = True
+                    break
+            if tem_dados_antigos:
+                break
+
+    if not propostas_existentes.exists() or tem_dados_antigos:
+        propostas_existentes.delete() # Deleta antigas
+        
+        # Proposta 1: Fechada com progresso (Em dia)
+        p1 = Proposta.objects.create(
+            cliente=cliente,
+            codigo='000K_26',
+            status='Fechada',
+            valor_total=8500.00,
+            forma_pagamento='Parcelado 5x',
+            parcelas_pagas=3,
+            total_parcelas=5,
+            data_aceite='2026-05-10',
+            prazo_material='2026-06-15',
+            prazo_instalacao='2026-07-20',
+            data_final='2026-08-30',
+            data_primeiro_pagamento='2026-05-15',
+            desconto=500.00,
+            pagamento_atrasado=False
+        )
+        ItemProposta.objects.create(proposta=p1, nome='Esquadrias', status='Pendente')
+        ItemProposta.objects.create(proposta=p1, nome='Pele de vidro', status='Pendente')
+        ItemProposta.objects.create(proposta=p1, nome='Guarda corpo', status='Pendente')
+
+        # Proposta 2: Em análise
+        p2 = Proposta.objects.create(
+            cliente=cliente,
+            codigo='002S_26',
+            status='Em análise',
+            valor_total=3200.00,
+            forma_pagamento='A combinar',
+            parcelas_pagas=0,
+            total_parcelas=1,
+            desconto=0.00,
+            pagamento_atrasado=False
+        )
+        ItemProposta.objects.create(proposta=p2, nome='Esquadrias', status='Pendente')
+
+        # Proposta 3: Não fechada
+        p3 = Proposta.objects.create(
+            cliente=cliente,
+            codigo='003X_26',
+            status='Não fechada',
+            valor_total=4800.00,
+            forma_pagamento='-',
+            parcelas_pagas=0,
+            total_parcelas=1,
+            desconto=0.00,
+            pagamento_atrasado=False
+        )
+        ItemProposta.objects.create(proposta=p3, nome='Pele de vidro', status='Pendente')
+
+        # Proposta 4: Fechada com atraso
+        p4 = Proposta.objects.create(
+            cliente=cliente,
+            codigo='004Y_26',
+            status='Fechada',
+            valor_total=12000.00,
+            forma_pagamento='Parcelado 10x',
+            parcelas_pagas=2,
+            total_parcelas=10,
+            data_aceite='2026-04-01',
+            prazo_material='2026-05-10',
+            prazo_instalacao='2026-06-15',
+            data_final='2026-10-01',
+            data_primeiro_pagamento='2026-04-05',
+            desconto=1200.00,
+            pagamento_atrasado=True
+        )
+        ItemProposta.objects.create(proposta=p4, nome='Esquadrias', status='Executado')
+        ItemProposta.objects.create(proposta=p4, nome='Guarda corpo', status='Pendente')
+
+        # Recarrega a query
+        propostas_existentes = Proposta.objects.filter(cliente=cliente)
+
+    # Cálculo dos KPIs
+    total_propostas = propostas_existentes.count()
+    fechadas = propostas_existentes.filter(status='Fechada').count()
+    em_aberto = propostas_existentes.filter(status='Em análise').count()
+    
+    # Cálculo das pendências financeiras (quanto falta pagar nas fechadas)
+    pendencias_financeiras = 0.00
+    for p in propostas_existentes.filter(status='Fechada'):
+        if p.total_parcelas > 0:
+            valor_por_parcela = p.valor_total / p.total_parcelas
+            falta_pagar = valor_por_parcela * (p.total_parcelas - p.parcelas_pagas)
+            pendencias_financeiras += float(falta_pagar)
+
+    # Helper function to add months
+    import datetime
+    import json
+    def add_months(sourcedate, months):
+        if not sourcedate:
+            return datetime.date.today()
+        if isinstance(sourcedate, str):
+            try:
+                sourcedate = datetime.datetime.strptime(sourcedate, '%Y-%m-%d').date()
+            except:
+                sourcedate = datetime.date.today()
+        month = sourcedate.month - 1 + months
+        year = sourcedate.year + month // 12
+        month = month % 12 + 1
+        day = min(sourcedate.day, [31,
+            29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28,
+            31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month-1])
+        return datetime.date(year, month, day)
+
+    # Processamento adicional para progresso visual no template
+    propostas_detalhadas = []
+    for p in propostas_existentes:
+        # Garante geração das parcelas para propostas fechadas
+        if p.status == 'Fechada':
+            if p.parcelas.count() != p.total_parcelas:
+                # Recria para alinhar com o total_parcelas
+                p.parcelas.all().delete()
+                venc_base = p.data_primeiro_pagamento or datetime.date.today()
+                valor_parcela = p.valor_total / p.total_parcelas
+                for i in range(1, p.total_parcelas + 1):
+                    venc = add_months(venc_base, i - 1)
+                    paga = i <= p.parcelas_pagas
+                    data_pagto = venc if paga else None
+                    Parcela.objects.create(
+                        proposta=p,
+                        numero=i,
+                        valor=valor_parcela,
+                        data_vencimento=venc,
+                        paga=paga,
+                        data_pagamento=data_pagto
+                    )
+
+        # Serializa parcelas para o modal
+        parcelas_list = []
+        for parc in p.parcelas.all():
+            parcelas_list.append({
+                'id': parc.id,
+                'numero': parc.numero,
+                'valor': float(parc.valor),
+                'data_vencimento': parc.data_vencimento.strftime('%Y-%m-%d') if parc.data_vencimento else '',
+                'data_vencimento_br': parc.data_vencimento.strftime('%d/%m/%Y') if parc.data_vencimento else '',
+                'paga': parc.paga,
+                'data_pagamento': parc.data_pagamento.strftime('%Y-%m-%d') if parc.data_pagamento else '',
+                'data_pagamento_br': parc.data_pagamento.strftime('%d/%m/%Y') if parc.data_pagamento else '',
+                'comprovante_url': parc.comprovante.url if parc.comprovante else ''
+            })
+        json_parcelas = json.dumps(parcelas_list)
+
+        # Calcula porcentagem paga
+        if p.total_parcelas > 0:
+            porcentagem_paga = int((p.parcelas_pagas / p.total_parcelas) * 100)
+            valor_pago = (p.valor_total / p.total_parcelas) * p.parcelas_pagas
+            valor_restante = p.valor_total - valor_pago
+            parcelas_restantes = p.total_parcelas - p.parcelas_pagas
+            valor_parcela = p.valor_total / p.total_parcelas
+        else:
+            porcentagem_paga = 0
+            valor_pago = 0.00
+            valor_restante = p.valor_total
+            parcelas_restantes = 0
+            valor_parcela = 0.00
+            
+        propostas_detalhadas.append({
+            'obj': p,
+            'porcentagem_paga': porcentagem_paga,
+            'valor_pago': valor_pago,
+            'valor_restante': valor_restante,
+            'parcelas_restantes': parcelas_restantes,
+            'valor_parcela': valor_parcela,
+            'itens': p.itens.all(),
+            'json_parcelas': json_parcelas
+        })
+
+    context = {
+        'cliente': cliente,
+        'propostas': propostas_detalhadas,
+        'kpis': {
+            'total': total_propostas,
+            'fechadas': fechadas,
+            'em_aberto': em_aberto,
+            'pendencias_financeiras': pendencias_financeiras
+        }
+    }
+    return render(request, 'clientes/cliente_propostas.html', context)
+
+
