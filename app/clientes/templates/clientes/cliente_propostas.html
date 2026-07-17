@@ -1659,11 +1659,11 @@
 
             function atualizarEstadoPdf(pdfUrl, pdfName) {
                 const pdfSections = [
-                    { fileNameEl: editPdfFileName, linkEl: mPdfLink },
-                    { fileNameEl: editPdfFileNameSimple, linkEl: mPdfLinkSimple }
+                    { fileNameEl: editPdfFileName, linkEl: mPdfLink, btnEl: document.getElementById('btnAlterarPdf') },
+                    { fileNameEl: editPdfFileNameSimple, linkEl: mPdfLinkSimple, btnEl: document.getElementById('btnAlterarPdfSimple') }
                 ];
 
-                pdfSections.forEach(({ fileNameEl, linkEl }) => {
+                pdfSections.forEach(({ fileNameEl, linkEl, btnEl }) => {
                     if (!fileNameEl || !linkEl) return;
 
                     if (pdfName) {
@@ -1672,12 +1672,14 @@
                         fileNameEl.style.fontWeight = '600';
                         linkEl.removeAttribute('data-no-pdf');
                         linkEl.href = pdfUrl;
+                        if (btnEl) btnEl.textContent = 'Alterar PDF';
                     } else {
                         fileNameEl.textContent = 'Nenhum PDF anexado';
                         fileNameEl.style.color = '#64748b';
                         fileNameEl.style.fontWeight = 'normal';
                         linkEl.setAttribute('data-no-pdf', 'true');
                         linkEl.href = '#';
+                        if (btnEl) btnEl.textContent = 'Adicionar PDF';
                     }
                 });
             }
@@ -1995,6 +1997,11 @@
                 
                 const formData = new FormData(form);
                 formData.append('status', editStatus.value);
+                
+                const editCodigoEl = document.getElementById('editCodigo');
+                if (editCodigoEl) {
+                    formData.append('codigo', editCodigoEl.value);
+                }
 
                 const btnSalvar = document.getElementById('btnSalvarEdicao');
                 const originalText = btnSalvar.textContent;
@@ -2209,6 +2216,9 @@
                         [mPdfLink, mPdfLinkSimple].forEach(linkEl => {
                             if (!linkEl) return;
                             linkEl.removeAttribute('data-no-pdf');
+                        });
+                        [document.getElementById('btnAlterarPdf'), document.getElementById('btnAlterarPdfSimple')].forEach(btnEl => {
+                            if (btnEl) btnEl.textContent = 'Alterar PDF';
                         });
                     }
                 });
