@@ -4,6 +4,18 @@ from django.db.models import Q
 from django.http import JsonResponse
 from .models import Cliente, Proposta, ItemProposta, Parcela
 
+def clean_float(val):
+    if not val:
+        return 0.0
+    val_str = str(val).replace('R$', '').replace('.', '').replace(',', '.').replace('\xa0', '').strip()
+    if not val_str:
+        return 0.0
+    try:
+        return float(val_str)
+    except ValueError:
+        return 0.0
+
+
 @login_required(login_url='auth')
 def clientes(request):
     query = request.GET.get('q', '')
@@ -196,99 +208,92 @@ def cliente_excluir(request, cliente_id):
     return JsonResponse({'success': False, 'message': 'Método não permitido.'}, status=405)
 
 
+def calcular_dias_uteis_python(data_inicio, data_fim):
+    import datetime
+    if not data_inicio or not data_fim:
+        return 0
+    if isinstance(data_inicio, str):
+        try:
+            data_inicio = datetime.datetime.strptime(data_inicio, '%Y-%m-%d').date()
+        except:
+            return 0
+    if isinstance(data_fim, str):
+        try:
+            data_fim = datetime.datetime.strptime(data_fim, '%Y-%m-%d').date()
+        except:
+            return 0
+    
+    if data_inicio >= data_fim:
+        return 0
+        
+    def obter_feriados_ano(ano):
+        feriados = set()
+        # Feriados fixos nacionais e Belém/PA
+        feriados.add((1, 1))   # Ano Novo
+        feriados.add((12, 1))  # Aniversário Belém
+        feriados.add((21, 4))  # Tiradentes
+        feriados.add((1, 5))   # Dia do Trabalho
+        feriados.add((9, 6))   # Adesão do Grão-Pará
+        feriados.add((15, 8))  # Adesão do Pará / Assunção
+        feriados.add((7, 9))   # Independência
+        feriados.add((12, 10)) # Nossa Senhora Aparecida
+        feriados.add((2, 11))  # Finados
+        feriados.add((15, 11)) # Proclamação da República
+        feriados.add((20, 11)) # Consciência Negra
+        feriados.add((8, 12))  # Nossa Senhora da Conceição
+        feriados.add((25, 12)) # Natal
+        
+        # Páscoa e móveis (Meeus/Jones/Butcher)
+        a = ano % 19
+        b = ano // 100
+        c = ano % 100
+        d = b // 4
+        e = b % 4
+        f = (b + 8) // 25
+        g = (b - f + 1) // 3
+        h = (19 * a + b - d - g + 15) % 30
+        i = c // 4
+        k = c % 4
+        l = (32 + 2 * e + 2 * i - h - k) % 7
+        m = (a + 11 * h + 22 * l) // 451
+        mes = (h + l - 7 * m + 114) // 31
+        dia = ((h + l - 7 * m + 114) % 31) + 1
+        
+        pascoa = datetime.date(ano, mes, dia)
+        
+        # Feriados móveis correspondentes
+        sexta_santa = pascoa - datetime.timedelta(days=2)
+        carnaval = pascoa - datetime.timedelta(days=47)
+        segunda_carnaval = pascoa - datetime.timedelta(days=48)
+        corpus_christi = pascoa + datetime.timedelta(days=60)
+        
+        feriados.add((sexta_santa.day, sexta_santa.month))
+        feriados.add((carnaval.day, carnaval.month))
+        feriados.add((segunda_carnaval.day, segunda_carnaval.month))
+        feriados.add((corpus_christi.day, corpus_christi.month))
+        
+        return feriados
+
+    dias_uteis = 0
+    curr = data_inicio
+    feriados_cache = {}
+    
+    while curr < data_fim:
+        curr += datetime.timedelta(days=1)
+        if curr.weekday() not in (5, 6): # segunda a sexta
+            ano = curr.year
+            if ano not in feriados_cache:
+                feriados_cache[ano] = obter_feriados_ano(ano)
+            if (curr.day, curr.month) not in feriados_cache[ano]:
+                dias_uteis += 1
+                
+    return dias_uteis
+
+
 @login_required(login_url='auth')
 def cliente_propostas(request, cliente_id):
     cliente = get_object_or_404(Cliente, id=cliente_id)
-    
-    # Se o cliente não tem propostas no banco ou tem dados antigos, limpamos para recriar com as categorias corretas
     propostas_existentes = Proposta.objects.filter(cliente=cliente)
-    tem_dados_antigos = False
-    if propostas_existentes.exists():
-        for p in propostas_existentes:
-            if p.status == 'Fechada' and not p.data_aceite:
-                tem_dados_antigos = True
-                break
-            for item in p.itens.all():
-                if item.nome not in ['Esquadrias', 'Pele de vidro', 'Guarda corpo']:
-                    tem_dados_antigos = True
-                    break
-            if tem_dados_antigos:
-                break
-
-    if not propostas_existentes.exists() or tem_dados_antigos:
-        propostas_existentes.delete() # Deleta antigas
-        
-        # Proposta 1: Fechada com progresso (Em dia)
-        p1 = Proposta.objects.create(
-            cliente=cliente,
-            codigo='000K_26',
-            status='Fechada',
-            valor_total=8500.00,
-            forma_pagamento='Parcelado 5x',
-            parcelas_pagas=3,
-            total_parcelas=5,
-            data_aceite='2026-05-10',
-            prazo_material='2026-06-15',
-            prazo_instalacao='2026-07-20',
-            data_final='2026-08-30',
-            data_primeiro_pagamento='2026-05-15',
-            desconto=500.00,
-            pagamento_atrasado=False
-        )
-        ItemProposta.objects.create(proposta=p1, nome='Esquadrias', status='Pendente')
-        ItemProposta.objects.create(proposta=p1, nome='Pele de vidro', status='Pendente')
-        ItemProposta.objects.create(proposta=p1, nome='Guarda corpo', status='Pendente')
-
-        # Proposta 2: Em análise
-        p2 = Proposta.objects.create(
-            cliente=cliente,
-            codigo='002S_26',
-            status='Em análise',
-            valor_total=3200.00,
-            forma_pagamento='A combinar',
-            parcelas_pagas=0,
-            total_parcelas=1,
-            desconto=0.00,
-            pagamento_atrasado=False
-        )
-        ItemProposta.objects.create(proposta=p2, nome='Esquadrias', status='Pendente')
-
-        # Proposta 3: Não fechada
-        p3 = Proposta.objects.create(
-            cliente=cliente,
-            codigo='003X_26',
-            status='Não fechada',
-            valor_total=4800.00,
-            forma_pagamento='-',
-            parcelas_pagas=0,
-            total_parcelas=1,
-            desconto=0.00,
-            pagamento_atrasado=False
-        )
-        ItemProposta.objects.create(proposta=p3, nome='Pele de vidro', status='Pendente')
-
-        # Proposta 4: Fechada com atraso
-        p4 = Proposta.objects.create(
-            cliente=cliente,
-            codigo='004Y_26',
-            status='Fechada',
-            valor_total=12000.00,
-            forma_pagamento='Parcelado 10x',
-            parcelas_pagas=2,
-            total_parcelas=10,
-            data_aceite='2026-04-01',
-            prazo_material='2026-05-10',
-            prazo_instalacao='2026-06-15',
-            data_final='2026-10-01',
-            data_primeiro_pagamento='2026-04-05',
-            desconto=1200.00,
-            pagamento_atrasado=True
-        )
-        ItemProposta.objects.create(proposta=p4, nome='Esquadrias', status='Executado')
-        ItemProposta.objects.create(proposta=p4, nome='Guarda corpo', status='Pendente')
-
-        # Recarrega a query
-        propostas_existentes = Proposta.objects.filter(cliente=cliente)
 
     # Cálculo dos KPIs
     total_propostas = propostas_existentes.count()
@@ -297,11 +302,6 @@ def cliente_propostas(request, cliente_id):
     
     # Cálculo das pendências financeiras (quanto falta pagar nas fechadas)
     pendencias_financeiras = 0.00
-    for p in propostas_existentes.filter(status='Fechada'):
-        if p.total_parcelas > 0:
-            valor_por_parcela = p.valor_total / p.total_parcelas
-            falta_pagar = valor_por_parcela * (p.total_parcelas - p.parcelas_pagas)
-            pendencias_financeiras += float(falta_pagar)
 
     # Helper function to add months
     import datetime
@@ -327,23 +327,30 @@ def cliente_propostas(request, cliente_id):
     for p in propostas_existentes:
         # Garante geração das parcelas para propostas fechadas
         if p.status == 'Fechada':
-            if p.parcelas.count() != p.total_parcelas:
-                # Recria para alinhar com o total_parcelas
-                p.parcelas.all().delete()
-                venc_base = p.data_primeiro_pagamento or datetime.date.today()
-                valor_parcela = p.valor_total / p.total_parcelas
-                for i in range(1, p.total_parcelas + 1):
-                    venc = add_months(venc_base, i - 1)
-                    paga = i <= p.parcelas_pagas
-                    data_pagto = venc if paga else None
-                    Parcela.objects.create(
-                        proposta=p,
-                        numero=i,
-                        valor=valor_parcela,
-                        data_vencimento=venc,
-                        paga=paga,
-                        data_pagamento=data_pagto
-                    )
+            total_banco = p.parcelas.count()
+            if total_banco != p.total_parcelas:
+                # Só recria do zero se nenhuma parcela estiver paga no banco
+                if p.parcelas.filter(paga=True).count() == 0:
+                    p.parcelas.all().delete()
+                    venc_base = p.data_primeiro_pagamento or datetime.date.today()
+                    total_parcelas_banco = p.total_parcelas or 1
+                    valor_parcela = p.valor_total / total_parcelas_banco
+                    for i in range(1, total_parcelas_banco + 1):
+                        venc = add_months(venc_base, i - 1)
+                        paga = i <= p.parcelas_pagas
+                        data_pagto = venc if paga else None
+                        Parcela.objects.create(
+                            proposta=p,
+                            numero=i,
+                            valor=valor_parcela,
+                            data_vencimento=venc,
+                            paga=paga,
+                            data_pagamento=data_pagto
+                        )
+                else:
+                    # Sincroniza o campo total_parcelas com a quantidade real do banco
+                    p.total_parcelas = total_banco
+                    p.save(update_fields=['total_parcelas'])
 
         # Serializa parcelas para o modal
         parcelas_list = []
@@ -351,6 +358,7 @@ def cliente_propostas(request, cliente_id):
             parcelas_list.append({
                 'id': parc.id,
                 'numero': parc.numero,
+                'titulo': parc.titulo or f"Recebimento {parc.numero}",
                 'valor': float(parc.valor),
                 'data_vencimento': parc.data_vencimento.strftime('%Y-%m-%d') if parc.data_vencimento else '',
                 'data_vencimento_br': parc.data_vencimento.strftime('%d/%m/%Y') if parc.data_vencimento else '',
@@ -361,20 +369,41 @@ def cliente_propostas(request, cliente_id):
             })
         json_parcelas = json.dumps(parcelas_list)
 
-        # Calcula porcentagem paga
-        if p.total_parcelas > 0:
-            porcentagem_paga = int((p.parcelas_pagas / p.total_parcelas) * 100)
-            valor_pago = (p.valor_total / p.total_parcelas) * p.parcelas_pagas
-            valor_restante = p.valor_total - valor_pago
-            parcelas_restantes = p.total_parcelas - p.parcelas_pagas
-            valor_parcela = p.valor_total / p.total_parcelas
+        # Calcula dados financeiros com base nas parcelas reais do banco de dados
+        parcelas_reais = p.parcelas.all()
+        total_parcelas_banco = parcelas_reais.count()
+        parcelas_pagas_banco = parcelas_reais.filter(paga=True).count()
+        
+        import django.db.models as db_models
+        valor_pago = float(parcelas_reais.filter(paga=True).aggregate(total=db_models.Sum('valor'))['total'] or 0.0)
+        valor_total_banco = float(p.valor_total or 0.0)
+        desconto_banco = float(p.desconto or 0.0)
+        valor_liquido = max(0.0, valor_total_banco - desconto_banco)
+        valor_restante = max(0.0, valor_liquido - valor_pago)
+        
+        if p.status == 'Fechada':
+            pendencias_financeiras += valor_restante
+        
+        if valor_liquido > 0:
+            porcentagem_paga = int((valor_pago / valor_liquido) * 100)
         else:
             porcentagem_paga = 0
-            valor_pago = 0.00
-            valor_restante = p.valor_total
-            parcelas_restantes = 0
-            valor_parcela = 0.00
             
+        parcelas_restantes = max(0, total_parcelas_banco - parcelas_pagas_banco)
+        valor_parcela = valor_liquido / total_parcelas_banco if total_parcelas_banco > 0 else 0.0
+            
+        # Calcula dados e strings resumidas de prazos
+        data_aceite_resumida = p.data_aceite.strftime('%d/%m') if p.data_aceite else '-'
+        prazo_material_resumido = p.prazo_material.strftime('%d/%m') if p.prazo_material else '-'
+        data_final_resumida = p.data_final.strftime('%d/%m') if p.data_final else '-'
+        
+        dias_material = calcular_dias_uteis_python(p.data_aceite, p.prazo_material) if p.data_aceite and p.prazo_material else 0
+        dias_instalacao = calcular_dias_uteis_python(p.prazo_material, p.prazo_instalacao) if p.prazo_material and p.prazo_instalacao else 0
+
+        # Serializa categorias
+        categorias_list = [item.nome for item in p.itens.all()]
+        json_categorias = json.dumps(categorias_list)
+
         propostas_detalhadas.append({
             'obj': p,
             'porcentagem_paga': porcentagem_paga,
@@ -383,7 +412,13 @@ def cliente_propostas(request, cliente_id):
             'parcelas_restantes': parcelas_restantes,
             'valor_parcela': valor_parcela,
             'itens': p.itens.all(),
-            'json_parcelas': json_parcelas
+            'json_parcelas': json_parcelas,
+            'data_aceite_resumida': data_aceite_resumida,
+            'prazo_material_resumido': prazo_material_resumido,
+            'data_final_resumida': data_final_resumida,
+            'dias_material': dias_material,
+            'dias_instalacao': dias_instalacao,
+            'json_categorias': json_categorias
         })
 
     context = {
@@ -397,6 +432,94 @@ def cliente_propostas(request, cliente_id):
         }
     }
     return render(request, 'clientes/cliente_propostas.html', context)
+
+
+@login_required(login_url='auth')
+def criar_proposta(request, cliente_id):
+    import datetime
+    def add_months(sourcedate, months):
+        if not sourcedate:
+            return datetime.date.today()
+        if isinstance(sourcedate, str):
+            try:
+                sourcedate = datetime.datetime.strptime(sourcedate, '%Y-%m-%d').date()
+            except:
+                sourcedate = datetime.date.today()
+        month = sourcedate.month - 1 + months
+        year = sourcedate.year + month // 12
+        month = month % 12 + 1
+        day = min(sourcedate.day, [31,
+            29 if year % 4 == 0 and (year % 100 != 0 or year % 400 == 0) else 28,
+            31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month-1])
+        return datetime.date(year, month, day)
+
+    if request.method == 'POST':
+        cliente = get_object_or_404(Cliente, id=cliente_id)
+        
+        codigo = request.POST.get('codigo')
+        status = request.POST.get('status')
+        valor_total = request.POST.get('valor_total')
+        desconto = request.POST.get('desconto') or '0'
+        total_parcelas = request.POST.get('total_parcelas') or '1'
+        parcelas_pagas = request.POST.get('parcelas_pagas') or '0'
+        forma_pagamento = request.POST.get('forma_pagamento')
+        
+        # Prazos e Datas
+        data_aceite = request.POST.get('data_aceite') or None
+        prazo_material = request.POST.get('prazo_material') or None
+        prazo_instalacao = request.POST.get('prazo_instalacao') or None
+        data_final = request.POST.get('data_final') or None
+        data_primeiro_pagamento = request.POST.get('data_primeiro_pagamento') or None
+        
+        valor_entrada = request.POST.get('valor_entrada') or '0'
+        pagamento_avulso = request.POST.get('pagamento_avulso') == 'true'
+        pagamento_atrasado = request.POST.get('pagamento_atrasado') == 'true'
+
+        if not codigo:
+            return JsonResponse({'success': False, 'message': 'O código da proposta é obrigatório.'})
+
+        try:
+            total_parcelas_val = int(total_parcelas) if total_parcelas else 1
+        except ValueError:
+            total_parcelas_val = 1
+            
+        try:
+            parcelas_pagas_val = int(parcelas_pagas) if parcelas_pagas else 0
+        except ValueError:
+            parcelas_pagas_val = 0
+
+        try:
+            proposta = Proposta.objects.create(
+                cliente=cliente,
+                codigo=codigo,
+                status=status,
+                valor_total=clean_float(valor_total),
+                desconto=clean_float(desconto),
+                valor_entrada=clean_float(valor_entrada),
+                pagamento_avulso=pagamento_avulso,
+                total_parcelas=total_parcelas_val,
+                parcelas_pagas=parcelas_pagas_val,
+                forma_pagamento=forma_pagamento,
+                data_aceite=data_aceite,
+                prazo_material=prazo_material,
+                prazo_instalacao=prazo_instalacao,
+                data_final=data_final,
+                data_primeiro_pagamento=data_primeiro_pagamento,
+                pagamento_atrasado=pagamento_atrasado,
+                pdf_proposta=request.FILES.get('pdf_proposta')
+            )
+
+            # Criar itens selecionados da proposta
+            itens_selecionados = request.POST.getlist('itens')
+            for item_nome in itens_selecionados:
+                if item_nome:
+                    ItemProposta.objects.create(proposta=proposta, nome=item_nome, status='Pendente')
+
+            return JsonResponse({'success': True, 'message': 'Proposta criada com sucesso!'})
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': str(e)})
+
+    return JsonResponse({'success': False, 'message': 'Método não permitido.'}, status=405)
 
 
 @login_required(login_url='auth')
@@ -424,6 +547,8 @@ def editar_proposta(request, proposta_id):
         status = request.POST.get('status')
         valor_total = request.POST.get('valor_total')
         desconto = request.POST.get('desconto')
+        valor_entrada = request.POST.get('valor_entrada')
+        pagamento_avulso = request.POST.get('pagamento_avulso') == 'true'
         total_parcelas = request.POST.get('total_parcelas')
         parcelas_pagas = request.POST.get('parcelas_pagas')
         forma_pagamento = request.POST.get('forma_pagamento')
@@ -441,13 +566,29 @@ def editar_proposta(request, proposta_id):
             if status:
                 proposta.status = status
             if valor_total is not None:
-                proposta.valor_total = float(valor_total.replace(',', '.'))
+                proposta.valor_total = clean_float(valor_total)
             if desconto is not None:
-                proposta.desconto = float(desconto.replace(',', '.'))
-            if total_parcelas is not None:
-                proposta.total_parcelas = int(total_parcelas)
-            if parcelas_pagas is not None:
-                proposta.parcelas_pagas = int(parcelas_pagas)
+                proposta.desconto = clean_float(desconto)
+            if valor_entrada is not None:
+                proposta.valor_entrada = clean_float(valor_entrada)
+            proposta.pagamento_avulso = pagamento_avulso
+            if total_parcelas:
+                try:
+                    proposta.total_parcelas = int(total_parcelas)
+                except ValueError:
+                    proposta.total_parcelas = 1
+            if parcelas_pagas:
+                try:
+                    proposta.parcelas_pagas = int(parcelas_pagas)
+                except ValueError:
+                    proposta.parcelas_pagas = 0
+                    
+            # Sincroniza campos estáticos com dados reais se houver parcelas salvas no banco
+            if proposta.status == 'Fechada':
+                total_banco = proposta.parcelas.count()
+                if total_banco > 0:
+                    proposta.total_parcelas = total_banco
+                    proposta.parcelas_pagas = proposta.parcelas.filter(paga=True).count()
             if forma_pagamento is not None:
                 proposta.forma_pagamento = forma_pagamento
                 
@@ -458,27 +599,20 @@ def editar_proposta(request, proposta_id):
             proposta.data_primeiro_pagamento = data_primeiro_pagamento
             proposta.pagamento_atrasado = pagamento_atrasado
             
+            pdf_proposta = request.FILES.get('pdf_proposta')
+            if pdf_proposta:
+                proposta.pdf_proposta = pdf_proposta
+                
             proposta.save()
 
-            # Força a atualização/regeneração das parcelas se for Fechada
-            if proposta.status == 'Fechada':
-                proposta.parcelas.all().delete()
-                venc_base = proposta.data_primeiro_pagamento or datetime.date.today()
-                valor_parcela = proposta.valor_total / proposta.total_parcelas
-                for i in range(1, proposta.total_parcelas + 1):
-                    venc = add_months(venc_base, i - 1)
-                    paga = i <= proposta.parcelas_pagas
-                    data_pagto = venc if paga else None
-                    Parcela.objects.create(
-                        proposta=proposta,
-                        numero=i,
-                        valor=valor_parcela,
-                        data_vencimento=venc,
-                        paga=paga,
-                        data_pagamento=data_pagto
-                    )
+            # Atualiza itens/categorias da proposta
+            itens_selecionados = request.POST.getlist('itens')
+            proposta.itens.all().delete()
+            for item_nome in itens_selecionados:
+                if item_nome.strip():
+                    ItemProposta.objects.create(proposta=proposta, nome=item_nome.strip()[:20], status='Pendente')
 
-            return JsonResponse({'success': True, 'message': 'Proposta updated com sucesso!'})
+            return JsonResponse({'success': True, 'message': 'Proposta atualizada com sucesso!'})
         except Exception as e:
             return JsonResponse({'success': False, 'message': str(e)})
 
@@ -523,10 +657,91 @@ def estornar_parcela(request, parcela_id):
     if request.method == 'POST':
         parcela = get_object_or_404(Parcela, id=parcela_id)
         try:
-            parcela.paga = False
-            parcela.data_pagamento = None
-            if parcela.comprovante:
-                parcela.comprovante = None
+            proposta = parcela.proposta
+            parcela.delete()
+            # Reordena os números das parcelas restantes para não haver saltos
+            for idx, p in enumerate(proposta.parcelas.all().order_by('id'), 1):
+                p.numero = idx
+                p.save()
+
+            # Recalcula a proposta pai
+            proposta.parcelas_pagas = proposta.parcelas.filter(paga=True).count()
+            proposta.total_parcelas = proposta.parcelas.count()
+            proposta.save()
+
+            return JsonResponse({
+                'success': True,
+                'message': f'Estorno do pagamento realizado com sucesso!',
+                'parcelas_pagas': proposta.parcelas_pagas
+            })
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': str(e)})
+
+    return JsonResponse({'success': False, 'message': 'Método não permitido.'}, status=405)
+
+
+@login_required(login_url='auth')
+def adicionar_pagamento_avulso(request, proposta_id):
+    if request.method == 'POST':
+        proposta = get_object_or_404(Proposta, id=proposta_id)
+        titulo = request.POST.get('titulo')
+        valor = request.POST.get('valor')
+        data_pagamento = request.POST.get('data_pagamento')
+        comprovante = request.FILES.get('comprovante')
+
+        if not valor or not data_pagamento:
+            return JsonResponse({'success': False, 'message': 'Valor e data de pagamento são obrigatórios.'})
+
+        try:
+            proximo_numero = proposta.parcelas.count() + 1
+            if not titulo or not titulo.strip():
+                titulo = f"Pagamento {proximo_numero}"
+
+            parcela = Parcela.objects.create(
+                proposta=proposta,
+                numero=proximo_numero,
+                titulo=titulo.strip(),
+                valor=clean_float(valor),
+                data_vencimento=data_pagamento,
+                paga=True,
+                data_pagamento=data_pagamento,
+                comprovante=comprovante
+            )
+
+            # Recalcula
+            proposta.parcelas_pagas = proposta.parcelas.filter(paga=True).count()
+            proposta.total_parcelas = proximo_numero
+            proposta.save()
+
+            return JsonResponse({
+                'success': True,
+                'message': 'Valor registrado com sucesso!'
+            })
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': str(e)})
+
+    return JsonResponse({'success': False, 'message': 'Método não permitido.'}, status=405)
+
+@login_required(login_url='auth')
+def editar_parcela(request, parcela_id):
+    if request.method == 'POST':
+        parcela = get_object_or_404(Parcela, id=parcela_id)
+        titulo = request.POST.get('titulo')
+        valor = request.POST.get('valor')
+        data_pagamento = request.POST.get('data_pagamento')
+        comprovante = request.FILES.get('comprovante')
+
+        if not valor or not data_pagamento:
+            return JsonResponse({'success': False, 'message': 'Valor e data de pagamento são obrigatórios.'})
+
+        try:
+            if titulo and titulo.strip():
+                parcela.titulo = titulo.strip()
+            parcela.valor = clean_float(valor)
+            parcela.data_vencimento = data_pagamento
+            parcela.data_pagamento = data_pagamento
+            if comprovante:
+                parcela.comprovante = comprovante
             parcela.save()
 
             # Recalcula a proposta pai
@@ -536,8 +751,7 @@ def estornar_parcela(request, parcela_id):
 
             return JsonResponse({
                 'success': True,
-                'message': f'Estorno da parcela {parcela.numero} realizado com sucesso!',
-                'parcelas_pagas': proposta.parcelas_pagas
+                'message': 'Recebimento atualizado com sucesso!'
             })
         except Exception as e:
             return JsonResponse({'success': False, 'message': str(e)})

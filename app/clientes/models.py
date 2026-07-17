@@ -43,6 +43,8 @@ class Proposta(models.Model):
     data_final = models.DateField(blank=True, null=True)
     data_primeiro_pagamento = models.DateField(blank=True, null=True)
     desconto = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    valor_entrada = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    pagamento_avulso = models.BooleanField(default=False)
     pagamento_atrasado = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -67,6 +69,7 @@ class ItemProposta(models.Model):
 class Parcela(models.Model):
     proposta = models.ForeignKey(Proposta, on_delete=models.CASCADE, related_name='parcelas')
     numero = models.IntegerField()
+    titulo = models.CharField(max_length=100, blank=True, null=True)
     valor = models.DecimalField(max_digits=10, decimal_places=2)
     data_vencimento = models.DateField()
     paga = models.BooleanField(default=False)
