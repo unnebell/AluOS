@@ -42,7 +42,12 @@
                     </div>
                     <div class="form-group">
                         <label for="password">Senha</label>
-                        <input type="password" name="password" id="password" required autocomplete="current-password" placeholder="•••••••">
+                        <div style="position: relative; width: 100%;">
+                            <input type="password" name="password" id="password" required autocomplete="current-password" placeholder="•••••••" style="padding-right: 2.75rem; width: 100%;">
+                            <button type="button" id="togglePassword" style="position: absolute; right: 0.85rem; top: 50%; transform: translateY(-50%); background: none; border: none; padding: 0; color: #94a3b8; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; outline: none; transition: color 0.2s;" tabindex="-1">
+                                <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="btn-submit-container">
                         <button type="submit" id="btnSubmit" class="btn-submit" aria-label="Entrar">
@@ -66,6 +71,35 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script>
+        // Lógica de exibir/ocultar senha
+        document.addEventListener('DOMContentLoaded', function() {
+            const togglePassword = document.getElementById('togglePassword');
+            const passwordInput = document.getElementById('password');
+            const toggleIcon = document.getElementById('togglePasswordIcon');
+
+            if (togglePassword && passwordInput && toggleIcon) {
+                togglePassword.addEventListener('click', function() {
+                    const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                    passwordInput.setAttribute('type', type);
+                    
+                    if (type === 'password') {
+                        toggleIcon.classList.remove('bi-eye-slash');
+                        toggleIcon.classList.add('bi-eye');
+                    } else {
+                        toggleIcon.classList.remove('bi-eye');
+                        toggleIcon.classList.add('bi-eye-slash');
+                    }
+                });
+
+                togglePassword.addEventListener('mouseover', function() {
+                    togglePassword.style.color = '#0f172a';
+                });
+                togglePassword.addEventListener('mouseout', function() {
+                    togglePassword.style.color = '#94a3b8';
+                });
+            }
+        });
+
         document.getElementById('loginForm').addEventListener('submit', function(e) {
             e.preventDefault();
 
