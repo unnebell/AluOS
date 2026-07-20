@@ -4,16 +4,795 @@
 {% block title %}Produtos - AluOS{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'core/css/style-dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'produtos/css/style-produtos.css' %}">
+    <style>
+        /* Aumentar largura do campo descrição */
+        .col-descricao {
+            min-width: 320px;
+            width: 35%;
+        }
+        /* Legenda de campos obrigatórios no modal */
+        .modal-required-legend {
+            font-size: 0.75rem;
+            color: #ef4444;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
-    <!-- Seção de Produtos -->
-    <section class="chart-card">
-        <h2 class="chart-title">Produtos</h2>
-        <p class="chart-description">Gerenciamento de estoque e catálogo de produtos.</p>
-        <div class="chart-placeholder">
-            Módulo de Produtos em desenvolvimento...
+    <!-- 1. Cabeçalho Principal -->
+    <div class="produtos-header-section">
+        <div class="header-row-1">
+            <div class="header-left">
+                <h1 class="produtos-page-title">Produtos</h1>
+                <p class="produtos-page-subtitle">Gerencie o estoque e catálogo de produtos.</p>
+            </div>
+            <a href="{% url 'dashboard' %}" class="btn-erp">
+                <i class="bi bi-arrow-left"></i> Voltar
+            </a>
         </div>
-    </section>
+        
+        <div class="header-row-2">
+            <form method="GET" action="{% url 'produtos' %}" class="search-box-wrapper" id="searchForm">
+                <i class="bi bi-search search-box-icon"></i>
+                <input type="text" name="q" value="{{ query }}" class="search-box-input" placeholder="Buscar por descrição, fabricante, código ou ID..." autofocus autocomplete="off">
+            </form>
+            <div class="header-actions">
+                <button type="button" class="btn-erp btn-erp-primary" onclick="abrirModalCriar()">
+                    <i class="bi bi-plus-lg"></i> Novo Produto
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Cards de Métricas (KPIs) -->
+    <div class="kpis-grid">
+        <div class="kpi-card">
+            <div class="kpi-content">
+                <span class="kpi-title">Total Produtos</span>
+                <span class="kpi-value">{{ total_produtos }}</span>
+                <span class="kpi-trend trend-up">Itens cadastrados</span>
+            </div>
+            <div class="kpi-icon-box"><i class="bi bi-box-seam"></i></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-content">
+                <span class="kpi-title">Estoque Físico</span>
+                <span class="kpi-value">{{ total_estoque }}</span>
+                <span class="kpi-trend trend-up">Unidades totais</span>
+            </div>
+            <div class="kpi-icon-box"><i class="bi bi-layers"></i></div>
+        </div>
+        <div class="kpi-card" onclick="abrirModalEstoqueBaixo()" style="cursor: pointer;">
+            <div class="kpi-content">
+                <span class="kpi-title">Estoque Baixo</span>
+                <span class="kpi-value">{{ estoque_baixo }}</span>
+                <span class="kpi-trend trend-down" style="color: #f97316;">Menos de 50 un.</span>
+            </div>
+            <div class="kpi-icon-box" style="background-color: #fff7ed; color: #ea580c;"><i class="bi bi-exclamation-triangle"></i></div>
+        </div>
+        <div class="kpi-card" onclick="abrirModalPedidosCompra()" style="cursor: pointer;">
+            <div class="kpi-content">
+                <span class="kpi-title">Itens Pedidos</span>
+                <span class="kpi-value">{{ itens_pedidos }}</span>
+                <span class="kpi-trend trend-up" style="color: #a855f7;">Pedidos de compra</span>
+            </div>
+            <div class="kpi-icon-box" style="background-color: #faf5ff; color: #a855f7;"><i class="bi bi-cart-dash"></i></div>
+        </div>
+    </div>
+
+    <!-- 3. Listagem de Produtos (Tabela com Scroll e Design Minimalista) -->
+    <div class="erp-table-wrapper">
+        <div class="erp-table-scroll">
+            <table class="erp-table">
+                <thead>
+                    <tr>
+                        <th style="width: 80px;">Id</th>
+                        <th>Fabricante</th>
+                        <th>Cód. Fabricante</th>
+                        <th>Localização</th>
+                        <th class="col-descricao">Descrição</th>
+                        <th>Acabamento</th>
+                        <th>Qtd.</th>
+                        <th>Unidade</th>
+                        <th>Tamanho</th>
+                        <th>Preço Custo</th>
+                        <th>Preço Venda</th>
+                        <th>Grupo</th>
+                        <th>Sub-grupo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for produto in produtos %}
+                        <tr onclick="abrirModalEditar('{{ produto.id }}')">
+                            <td>{{ produto.id }}</td>
+                            <td>{{ produto.fabricante }}</td>
+                            <td>{{ produto.id_fabricante|default:"-" }}</td>
+                            <td>{{ produto.localizacao|default:"-" }}</td>
+                            <td class="col-descricao">{{ produto.descricao }}</td>
+                            <td>{{ produto.acabamento }}</td>
+                            <td>{{ produto.quantidade }}</td>
+                            <td>{{ produto.unidade }}</td>
+                            <td>{{ produto.tamanho|default:"-" }}</td>
+                            <td>R$ {{ produto.preco_custo|floatformat:2 }}</td>
+                            <td>R$ {{ produto.preco_venda|floatformat:2 }}</td>
+                            <td>{{ produto.grupo|default:"-" }}</td>
+                            <td>{{ produto.sub_grupo|default:"-" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="13" style="color: #64748b; padding: 2.5rem; text-align: left;">
+                                <span style="position: sticky; left: 0; display: block; text-align: center; width: 100%;">Nenhum produto encontrado.</span>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Rodapé com Contador de Registros -->
+    <div class="erp-table-footer">
+        <div>Total de Registro(s): {{ total_produtos }}</div>
+    </div>
+
+    <!-- MODAL DE CADASTRO E EDIÇÃO -->
+    <div class="custom-modal-backdrop" id="produtoModal">
+        <div class="custom-modal-card">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Cadastrar Produto</h2>
+                <button type="button" class="modal-close-btn" onclick="fecharModal()">&times;</button>
+            </div>
+            
+            <div class="modal-required-legend">* Indica um campo de preenchimento obrigatório</div>
+
+            <form id="produtoForm" method="POST" onsubmit="salvarProduto(event)">
+                {% csrf_token %}
+                <input type="hidden" name="id" id="prod_id">
+                
+                <div class="form-grid">
+                    <!-- ID (Exibido apenas na edição, gerado automaticamente no banco) -->
+                    <div class="form-field col-4" id="id_field_wrapper" style="display: none;">
+                        <label for="prod_visual_id">Id</label>
+                        <input type="text" id="prod_visual_id" disabled>
+                    </div>
+                    <div class="form-field col-4">
+                        <label for="prod_id_fabricante">Cód. Fabricante</label>
+                        <input type="text" name="id_fabricante" id="prod_id_fabricante">
+                    </div>
+                    <div class="form-field col-4">
+                        <label for="prod_localizacao">Localização</label>
+                        <input type="text" name="localizacao" id="prod_localizacao" placeholder="Ex: A01G01">
+                    </div>
+
+                    <!-- Fabricante e Linha -->
+                    <div class="form-field col-6">
+                        <label for="prod_fabricante">Fabricante *</label>
+                        <input type="text" name="fabricante" id="prod_fabricante" required>
+                    </div>
+                    <div class="form-field col-6">
+                        <label for="prod_linha">Linha do Fabricante</label>
+                        <input type="text" name="linha" id="prod_linha" placeholder="Ex: Produtiva 25">
+                    </div>
+
+                    <!-- Descrição -->
+                    <div class="form-field col-12">
+                        <label for="prod_descricao">Descrição *</label>
+                        <input type="text" name="descricao" id="prod_descricao" required>
+                    </div>
+
+                    <!-- Acabamento, Unidade e Tamanho -->
+                    <div class="form-field col-4">
+                        <label for="prod_acabamento">Acabamento *</label>
+                        <select name="acabamento" id="prod_acabamento" required>
+                            <option value="">Selecione...</option>
+                            <option value="Preto">Preto</option>
+                            <option value="Branco">Branco</option>
+                            <option value="Fosco">Fosco</option>
+                            <option value="Natural">Natural</option>
+                        </select>
+                    </div>
+                    <div class="form-field col-4">
+                        <label for="prod_unidade">Unidade *</label>
+                        <select name="unidade" id="prod_unidade" required>
+                            <option value="">Selecione...</option>
+                            <option value="PCT">PCT</option>
+                            <option value="BAR">BAR</option>
+                            <option value="KIT">KIT</option>
+                        </select>
+                    </div>
+                    <div class="form-field col-4">
+                        <label for="prod_tamanho">Tamanho</label>
+                        <input type="text" name="tamanho" id="prod_tamanho">
+                    </div>
+
+                    <!-- Grupo e Sub-grupo -->
+                    <div class="form-field col-6">
+                        <label for="prod_grupo">Grupo</label>
+                        <select name="grupo" id="prod_grupo" onchange="atualizarSubGrupos()">
+                            <option value="">Selecione...</option>
+                            <option value="Esquadrias">Esquadrias</option>
+                            <option value="Pele de Vidro">Pele de Vidro</option>
+                            <option value="ACM">ACM</option>
+                            <option value="Guarda Corpo">Guarda Corpo</option>
+                        </select>
+                    </div>
+                    <div class="form-field col-6">
+                        <label for="prod_sub_grupo">Sub-grupo</label>
+                        <select name="sub_grupo" id="prod_sub_grupo">
+                            <option value="">Selecione o grupo primeiro...</option>
+                        </select>
+                    </div>
+
+                    <!-- Quantidade e Preços -->
+                    <div class="form-field col-4">
+                        <label for="prod_quantidade">Quantidade *</label>
+                        <input type="number" name="quantidade" id="prod_quantidade" required min="0" value="0">
+                    </div>
+                    <div class="form-field col-4">
+                        <label for="prod_preco_custo">Preço de Custo *</label>
+                        <input type="text" name="preco_custo" id="prod_preco_custo" required placeholder="0,00" oninput="calcularPrecoVenda()">
+                    </div>
+                    <div class="form-field col-4">
+                        <label for="prod_preco_venda">Preço de Venda *</label>
+                        <input type="text" name="preco_venda" id="prod_preco_venda" required placeholder="0,00">
+                    </div>
+
+                    <!-- Calculadora Customizada -->
+                    <div class="col-12">
+                        <div class="price-calc-box">
+                            <div class="price-calc-title">Calculadora de Preço de Venda</div>
+                            <div class="form-grid" style="margin-bottom: 0;">
+                                <div class="form-field col-6">
+                                    <label for="prod_formula_venda">Fórmula/Multiplicador</label>
+                                    <select name="formula_venda" id="prod_formula_venda" onchange="alterarFormulaVenda()">
+                                        <option value="custo * 2 * 1.25">Custo x 2 x 1.25 (Padrão: Multiplicador 2.50)</option>
+                                        <option value="custo * 2 * 1.35">Custo x 2 x 1.35 (Multiplicador 2.70)</option>
+                                        <option value="custom">Multiplicador Customizado</option>
+                                    </select>
+                                </div>
+                                <div class="form-field col-6" id="custom_factor_wrapper" style="display: none;">
+                                    <label for="prod_multiplicador_custom">Multiplicador Customizado</label>
+                                    <input type="number" step="0.01" min="0" id="prod_multiplicador_custom" value="2.50" oninput="calcularPrecoVenda()">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-erp btn-erp-danger" id="deleteBtn" style="display: none;" onclick="excluirProduto()">Excluir</button>
+                    <div style="flex-grow: 1;"></div>
+                    <button type="button" class="btn-erp" onclick="fecharModal()">Cancelar</button>
+                    <button type="submit" class="btn-erp btn-erp-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE ESTOQUE BAIXO -->
+    <div class="custom-modal-backdrop" id="estoqueBaixoModal">
+        <div class="custom-modal-card" style="max-width: 900px;">
+            <div class="modal-header">
+                <h2 class="modal-title">Itens com Estoque Baixo (< 50 un.)</h2>
+                <button type="button" class="modal-close-btn" onclick="fecharModalEstoqueBaixo()">&times;</button>
+            </div>
+            
+            <div class="erp-table-wrapper" style="margin-top: 1rem;">
+                <div class="erp-table-scroll">
+                    <table class="erp-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">Id</th>
+                                <th>Fabricante</th>
+                                <th>Descrição</th>
+                                <th>Qtd. Atual</th>
+                                <th>Localização</th>
+                            </tr>
+                        </thead>
+                        <tbody id="estoqueBaixoTableBody">
+                            <!-- Preenchido via AJAX -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn-erp" onclick="fecharModalEstoqueBaixo()">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE ITENS PEDIDOS -->
+    <div class="custom-modal-backdrop" id="pedidosCompraModal">
+        <div class="custom-modal-card" style="max-width: 900px;">
+            <div class="modal-header">
+                <h2 class="modal-title">Pedidos de Compra</h2>
+                <button type="button" class="modal-close-btn" onclick="fecharModalPedidosCompra()">&times;</button>
+            </div>
+            
+            <div class="erp-table-wrapper" style="margin-top: 1rem;">
+                <div class="erp-table-scroll">
+                    <table class="erp-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">Id</th>
+                                <th>Item Pedido</th>
+                                <th>Data do Pedido</th>
+                                <th>Qtd. no Pedido</th>
+                                <th>Nota do Pedido</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pedidosCompraTableBody">
+                            <!-- Preenchido via AJAX -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn-erp" onclick="fecharModalPedidosCompra()">Fechar</button>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Dados de Sub-Grupos
+const subGruposPorGrupo = {
+    "Esquadrias": ["Portas", "Janelas", "Maxim Ar"],
+    "Pele de Vidro": ["Estrutura", "Quadro"],
+    "ACM": [],
+    "Guarda Corpo": ["Montante", "Autoportante", "Torre Inox", "Infinito"]
+};
+
+// Formatação monetária nos inputs
+function formatMoney(value) {
+    return parseFloat(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function parseMoney(value) {
+    if (!value) return 0;
+    return parseFloat(value.toString().replace(/\./g, '').replace(',', '.').replace('R$', '').trim()) || 0;
+}
+
+// Configura máscara para inputs de preço
+document.addEventListener('DOMContentLoaded', function() {
+    const inputsPreco = [document.getElementById('prod_preco_custo'), document.getElementById('prod_preco_venda')];
+    inputsPreco.forEach(input => {
+        input.addEventListener('blur', function() {
+            const val = parseMoney(this.value);
+            this.value = formatMoney(val);
+        });
+        input.addEventListener('focus', function() {
+            if (this.value) {
+                const val = parseMoney(this.value);
+                this.value = val > 0 ? val.toString().replace('.', ',') : '';
+            }
+        });
+    });
+
+    // Configuração de busca assíncrona baseada em Clientes
+    const searchInput = document.querySelector('.search-box-input');
+    const searchForm = document.getElementById('searchForm');
+    const tableBody = document.querySelector('.erp-table tbody');
+    const tableFooter = document.querySelector('.erp-table-footer');
+    const kpiGrid = document.querySelector('.kpis-grid');
+    let debounceTimer;
+
+    if (searchInput && searchForm && tableBody) {
+        searchForm.addEventListener('submit', e => e.preventDefault());
+
+        searchInput.addEventListener('input', function() {
+            clearTimeout(debounceTimer);
+            const query = searchInput.value;
+            tableBody.style.opacity = '0.5';
+
+            debounceTimer = setTimeout(() => {
+                const url = new URL(window.location.href);
+                if (query) {
+                    url.searchParams.set('q', query);
+                } else {
+                    url.searchParams.delete('q');
+                }
+
+                fetch(url.toString(), {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                .then(response => response.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+
+                    const newTableBody = doc.querySelector('.erp-table tbody');
+                    if (newTableBody) tableBody.innerHTML = newTableBody.innerHTML;
+
+                    const newTableFooter = doc.querySelector('.erp-table-footer');
+                    if (newTableFooter && tableFooter) tableFooter.innerHTML = newTableFooter.innerHTML;
+
+                    const newKpiGrid = doc.querySelector('.kpis-grid');
+                    if (newKpiGrid && kpiGrid) kpiGrid.innerHTML = newKpiGrid.innerHTML;
+
+                    window.history.replaceState({}, '', url.toString());
+                })
+                .catch(error => console.error('Erro ao buscar produtos:', error))
+                .finally(() => {
+                    tableBody.style.opacity = '1';
+                });
+            }, 200);
+        });
+    }
+});
+
+// Atualiza dinamicamente as opções do sub-grupo
+function atualizarSubGrupos(selecionado = "") {
+    const grupoSelect = document.getElementById('prod_grupo');
+    const subGrupoSelect = document.getElementById('prod_sub_grupo');
+    const grupo = grupoSelect.value;
+
+    subGrupoSelect.innerHTML = '';
+
+    if (!grupo || !subGruposPorGrupo[grupo] || subGruposPorGrupo[grupo].length === 0) {
+        subGrupoSelect.innerHTML = '<option value="">Sem sub-grupos</option>';
+        return;
+    }
+
+    subGrupoSelect.innerHTML = '<option value="">Selecione...</option>';
+    subGruposPorGrupo[grupo].forEach(sub => {
+        const selectedAttr = sub === selecionado ? 'selected' : '';
+        subGrupoSelect.innerHTML += `<option value="${sub}" ${selectedAttr}>${sub}</option>`;
+    });
+}
+
+// Lógica de mudança de fórmula de venda
+function alterarFormulaVenda() {
+    const formulaSelect = document.getElementById('prod_formula_venda');
+    const customFactorWrapper = document.getElementById('custom_factor_wrapper');
+    
+    if (formulaSelect.value === 'custom') {
+        customFactorWrapper.style.display = 'flex';
+    } else {
+        customFactorWrapper.style.display = 'none';
+    }
+    calcularPrecoVenda();
+}
+
+// Lógica da calculadora em tempo real
+function calcularPrecoVenda() {
+    const precoCustoInput = document.getElementById('prod_preco_custo');
+    const precoVendaInput = document.getElementById('prod_preco_venda');
+    const formulaSelect = document.getElementById('prod_formula_venda');
+    
+    const custo = parseMoney(precoCustoInput.value);
+    let venda = 0;
+
+    if (formulaSelect.value === 'custo * 2 * 1.25') {
+        venda = custo * 2 * 1.25;
+    } else if (formulaSelect.value === 'custo * 2 * 1.35') {
+        venda = custo * 2 * 1.35;
+    } else if (formulaSelect.value === 'custom') {
+        const multiplicador = parseFloat(document.getElementById('prod_multiplicador_custom').value) || 0;
+        venda = custo * multiplicador;
+    }
+
+    if (venda > 0) {
+        precoVendaInput.value = formatMoney(venda);
+    }
+}
+
+// Funções para abrir/fechar o modal
+function abrirModalCriar() {
+    document.getElementById('modalTitle').innerText = 'Cadastrar Produto';
+    document.getElementById('prod_id').value = '';
+    document.getElementById('produtoForm').reset();
+    document.getElementById('deleteBtn').style.display = 'none';
+    document.getElementById('id_field_wrapper').style.display = 'none';
+    document.getElementById('custom_factor_wrapper').style.display = 'none';
+    atualizarSubGrupos();
+    
+    document.getElementById('produtoModal').style.display = 'flex';
+}
+
+function abrirModalEditar(pk) {
+    document.getElementById('modalTitle').innerText = 'Editar Produto';
+    document.getElementById('deleteBtn').style.display = 'inline-flex';
+    
+    fetch(`detalhe/${pk}/`)
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('prod_id').value = data.id;
+        document.getElementById('prod_visual_id').value = data.id;
+        document.getElementById('id_field_wrapper').style.display = 'flex';
+        
+        document.getElementById('prod_id_fabricante').value = data.id_fabricante;
+        document.getElementById('prod_localizacao').value = data.localizacao;
+        document.getElementById('prod_fabricante').value = data.fabricante;
+        document.getElementById('prod_linha').value = data.linha;
+        document.getElementById('prod_descricao').value = data.descricao;
+        document.getElementById('prod_acabamento').value = data.acabamento;
+        document.getElementById('prod_unidade').value = data.unidade;
+        document.getElementById('prod_tamanho').value = data.tamanho;
+        document.getElementById('prod_quantidade').value = data.quantidade;
+        document.getElementById('prod_preco_custo').value = formatMoney(data.preco_custo);
+        document.getElementById('prod_preco_venda').value = formatMoney(data.preco_venda);
+        
+        // Define o grupo e atualiza o subgrupo
+        document.getElementById('prod_grupo').value = data.grupo;
+        atualizarSubGrupos(data.sub_grupo);
+
+        // Ajusta fórmula de venda
+        const formulaSelect = document.getElementById('prod_formula_venda');
+        if (data.formula_venda === 'custo * 2 * 1.25' || data.formula_venda === 'custo * 2 * 1.35') {
+            formulaSelect.value = data.formula_venda;
+            document.getElementById('custom_factor_wrapper').style.display = 'none';
+        } else {
+            formulaSelect.value = 'custom';
+            document.getElementById('custom_factor_wrapper').style.display = 'flex';
+            document.getElementById('prod_multiplicador_custom').value = data.formula_venda;
+        }
+
+        document.getElementById('produtoModal').style.display = 'flex';
+    })
+    .catch(error => console.error('Erro ao buscar detalhes do produto:', error));
+}
+
+// Fechar modal ao clicar fora do card
+window.onclick = function(event) {
+    const modal = document.getElementById('produtoModal');
+    if (event.target === modal) {
+        fecharModal();
+    }
+}
+
+function fecharModal() {
+    document.getElementById('produtoModal').style.display = 'none';
+}
+
+// Função para exibir Toast
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.style.padding = '0.75rem 1.25rem';
+    toast.style.borderRadius = '8px';
+    toast.style.color = '#ffffff';
+    toast.style.fontSize = '0.85rem';
+    toast.style.fontWeight = '600';
+    toast.style.fontFamily = "'Outfit', sans-serif";
+    toast.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)';
+    toast.style.transition = 'all 0.3s ease';
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(10px)';
+    toast.style.display = 'flex';
+    toast.style.alignItems = 'center';
+    toast.style.gap = '8px';
+    toast.style.pointerEvents = 'auto';
+
+    if (type === 'success') {
+        toast.style.backgroundColor = '#10b981'; // Emerald 500
+    } else if (type === 'error') {
+        toast.style.backgroundColor = '#ef4444'; // Red 500
+    } else {
+        toast.style.backgroundColor = '#3b82f6'; // Blue 500
+    }
+    
+    toast.textContent = message;
+    const container = document.getElementById('toastContainer');
+    if (container) {
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '1';
+            toast.style.transform = 'translateY(0)';
+        }, 50);
+
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(-10px)';
+            setTimeout(() => {
+                toast.remove();
+            }, 300);
+        }, 4000);
+    }
+}
+
+// Salva Produto (Criar / Editar)
+function salvarProduto(event) {
+    event.preventDefault();
+    
+    // Validações no Frontend
+    const fabricante = document.getElementById('prod_fabricante').value.trim();
+    const descricao = document.getElementById('prod_descricao').value.trim();
+    const acabamento = document.getElementById('prod_acabamento').value;
+    const unidade = document.getElementById('prod_unidade').value;
+    const quantidadeVal = parseInt(document.getElementById('prod_quantidade').value);
+    const precoCustoVal = parseMoney(document.getElementById('prod_preco_custo').value);
+    const precoVendaVal = parseMoney(document.getElementById('prod_preco_venda').value);
+
+    // 1. Caso falte campo obrigatório
+    if (!fabricante || !descricao || !acabamento || !unidade) {
+        showToast('Por favor, preencha todos os campos obrigatórios (*)', 'error');
+        return;
+    }
+
+    // 2. Caso tenha algum valor inválido
+    if (isNaN(quantidadeVal) || quantidadeVal < 0) {
+        showToast('A quantidade deve ser um número inteiro igual ou maior que zero.', 'error');
+        return;
+    }
+
+    if (isNaN(precoCustoVal) || precoCustoVal <= 0) {
+        showToast('O preço de custo deve ser um valor válido maior que zero.', 'error');
+        return;
+    }
+
+    if (isNaN(precoVendaVal) || precoVendaVal <= 0) {
+        showToast('O preço de venda deve ser um valor válido maior que zero.', 'error');
+        return;
+    }
+
+    const pk = document.getElementById('prod_id').value;
+    const url = pk ? `editar/${pk}/` : 'criar/';
+    
+    const formData = new FormData(document.getElementById('produtoForm'));
+    
+    // Envia os valores tratados numericamente
+    formData.set('preco_custo', precoCustoVal);
+    formData.set('preco_venda', precoVendaVal);
+
+    if (formData.get('formula_venda') === 'custom') {
+        const customMult = document.getElementById('prod_multiplicador_custom').value;
+        formData.set('formula_venda', customMult);
+    }
+
+    fetch(url, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            fecharModal();
+            // Dispara toast baseado em alteração ou salvamento (cadastro)
+            showToast(pk ? 'Produto alterado com sucesso!' : 'Produto cadastrado com sucesso!', 'success');
+            setTimeout(() => {
+                location.reload();
+            }, 1200);
+        } else {
+            showToast('Erro: ' + data.errors.join('\n'), 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Erro ao salvar produto:', error);
+        showToast('Erro de conexão ao salvar o produto.', 'error');
+    });
+}
+
+// Exclui Produto
+function excluirProduto() {
+    const pk = document.getElementById('prod_id').value;
+    if (!pk) return;
+
+    if (confirm('Tem certeza que deseja excluir este produto? Esta ação não pode ser desfeita.')) {
+        fetch(`excluir/${pk}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                fecharModal();
+                showToast('Produto excluído com sucesso!', 'success');
+                setTimeout(() => {
+                    location.reload();
+                }, 1200);
+            } else {
+                showToast('Erro ao excluir: ' + data.message, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Erro ao excluir produto:', error);
+            showToast('Erro de conexão ao excluir o produto.', 'error');
+        });
+    }
+}
+
+// Funções para abrir/fechar Modal de Estoque Baixo
+function abrirModalEstoqueBaixo() {
+    fetch('estoque-baixo/')
+    .then(response => response.json())
+    .then(res => {
+        if (res.success) {
+            const tableBody = document.getElementById('estoqueBaixoTableBody');
+            tableBody.innerHTML = '';
+            
+            if (res.data.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: #64748b; padding: 2rem;">
+                            Nenhum item com estoque abaixo de 50 unidades.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                res.data.forEach(item => {
+                    tableBody.innerHTML += `
+                        <tr onclick="fecharModalEstoqueBaixo(); abrirModalEditar('${item.id}');">
+                            <td>${item.id}</td>
+                            <td>${item.fabricante}</td>
+                            <td>${item.descricao}</td>
+                            <td style="color: #ef4444; font-weight: 600;">${item.quantidade}</td>
+                            <td>${item.localizacao}</td>
+                        </tr>
+                    `;
+                });
+            }
+            document.getElementById('estoqueBaixoModal').style.display = 'flex';
+        }
+    })
+    .catch(error => console.error('Erro ao buscar estoque baixo:', error));
+}
+
+function fecharModalEstoqueBaixo() {
+    document.getElementById('estoqueBaixoModal').style.display = 'none';
+}
+
+// Funções para abrir/fechar Modal de Pedidos de Compra
+function abrirModalPedidosCompra() {
+    fetch('pedidos-compra/')
+    .then(response => response.json())
+    .then(res => {
+        if (res.success) {
+            const tableBody = document.getElementById('pedidosCompraTableBody');
+            tableBody.innerHTML = '';
+            
+            if (res.data.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: #64748b; padding: 2rem;">
+                            Nenhum pedido de compra registrado.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                res.data.forEach(ped => {
+                    tableBody.innerHTML += `
+                        <tr>
+                            <td>${ped.id}</td>
+                            <td>${ped.produto_descricao}</td>
+                            <td>${ped.data_pedido}</td>
+                            <td style="font-weight: 600; color: #3b82f6;">${ped.quantidade}</td>
+                            <td>${ped.nota}</td>
+                        </tr>
+                    `;
+                });
+            }
+            document.getElementById('pedidosCompraModal').style.display = 'flex';
+        }
+    })
+    .catch(error => console.error('Erro ao buscar pedidos de compra:', error));
+}
+
+function fecharModalPedidosCompra() {
+    document.getElementById('pedidosCompraModal').style.display = 'none';
+}
+
+// Fechar modais ao clicar fora do card
+window.onclick = function(event) {
+    const modal = document.getElementById('produtoModal');
+    const modalEB = document.getElementById('estoqueBaixoModal');
+    const modalPC = document.getElementById('pedidosCompraModal');
+    if (event.target === modal) fecharModal();
+    if (event.target === modalEB) fecharModalEstoqueBaixo();
+    if (event.target === modalPC) fecharModalPedidosCompra();
+}
+</script>
+
+<!-- Contêiner de Toasts -->
+<div id="toastContainer" style="position: fixed; bottom: 24px; right: 24px; z-index: 11000; display: flex; flex-direction: column; gap: 8px; pointer-events: none;"></div>
 {% endblock %}
