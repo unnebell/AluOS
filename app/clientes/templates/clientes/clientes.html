@@ -119,3 +119,77 @@
         <div>Total de Registro(s): {{ total_registros }}</div>
     </div>
 {% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.querySelector('.search-box-input');
+    const searchForm = document.getElementById('searchForm');
+    const tableBody = document.querySelector('.erp-table tbody');
+    const tableFooter = document.querySelector('.erp-table-footer');
+    const kpiGrid = document.querySelector('.kpis-grid');
+    let debounceTimer;
+
+    if (!searchInput || !searchForm || !tableBody) return;
+
+    // Evita recarregar a página se o usuário apertar Enter no input
+    searchForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+    });
+
+    searchInput.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        const query = searchInput.value;
+
+        // Efeito visual de carregamento suave
+        tableBody.style.opacity = '0.5';
+        tableBody.style.transition = 'opacity 0.15s ease-in-out';
+
+        debounceTimer = setTimeout(() => {
+            const url = new URL(window.location.href);
+            if (query) {
+                url.searchParams.set('q', query);
+            } else {
+                url.searchParams.delete('q');
+            }
+
+            fetch(url.toString(), {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+
+                // Atualiza o corpo da tabela
+                const newTableBody = doc.querySelector('.erp-table tbody');
+                if (newTableBody) {
+                    tableBody.innerHTML = newTableBody.innerHTML;
+                }
+
+                // Atualiza o rodapé de contagem de registros
+                const newTableFooter = doc.querySelector('.erp-table-footer');
+                if (newTableFooter && tableFooter) {
+                    tableFooter.innerHTML = newTableFooter.innerHTML;
+                }
+
+                // Atualiza os KPIs (ex: Total Clientes / Ativos)
+                const newKpiGrid = doc.querySelector('.kpis-grid');
+                if (newKpiGrid && kpiGrid) {
+                    kpiGrid.innerHTML = newKpiGrid.innerHTML;
+                }
+
+                // Atualiza a URL no navegador sem recarregar
+                window.history.replaceState({}, '', url.toString());
+            })
+            .catch(error => console.error('Erro ao buscar clientes:', error))
+            .finally(() => {
+                tableBody.style.opacity = '1';
+            });
+        }, 200); // Debounce de 200ms
+    });
+});
+</script>
+{% endblock %}

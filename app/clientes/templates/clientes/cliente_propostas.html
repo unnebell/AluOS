@@ -260,7 +260,7 @@
                       data-codigo="{{ prop.obj.codigo }}"
                       data-status="{{ prop.obj.status }}"
                       data-pdf="{% if prop.obj.pdf_proposta %}{{ prop.obj.pdf_proposta.url }}{% else %}#{% endif %}"
-                      data-pdf-name="{% if prop.obj.pdf_proposta %}{{ prop.obj.pdf_proposta.name }}{% endif %}"
+                      data-pdf-name="{% if prop.obj.pdf_proposta %}{{ prop.obj.pdf_nome_original|default:'' }}{% endif %}"
                       data-data-aceite="{{ prop.obj.data_aceite|date:'d/m/Y'|default:'-' }}"
                       data-prazo-material="{{ prop.obj.prazo_material|date:'d/m/Y'|default:'-' }}"
                       data-prazo-instalacao="{{ prop.obj.prazo_instalacao|date:'d/m/Y'|default:'-' }}"
@@ -738,10 +738,14 @@
             </div>
 
             <!-- Form/Content do Modal -->
-            <form id="formEditarProposta" style="display: flex; flex-direction: column; gap: 1.25rem; max-height: 72vh; overflow-y: auto; padding-right: 4px; padding-bottom: 1.5rem;">
+            <!-- Form/Content do Modal -->
+            <form id="formEditarProposta" style="display: flex; flex-direction: column; gap: 0.75rem; margin: 0;">
                 {% csrf_token %}
                 <input type="hidden" id="editPropostaId">
                 <input type="hidden" id="editParcelasPagas" name="parcelas_pagas">
+
+                <!-- Área rolável do conteúdo do formulário (mantém botões fixos no rodapé) -->
+                <div style="overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; padding-right: 6px; max-height: 52vh;">
 
                 <!-- Abas de Navegação (Apenas para Proposta Fechada) -->
                 <div id="wrapperAbasEdicao" style="display: flex; flex-direction: column; gap: 1rem;">
@@ -875,9 +879,9 @@
                                     <div style="display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 0.25rem;">
                                         <div>
                                             <label style="font-size: 0.7rem; color: #475569; display: block; font-weight: 700; margin-bottom: 4px;">Anexar Comprovante (Opcional)</label>
-                                            <div style="position: relative;">
+                                            <div style="display: flex; gap: 0.5rem; width: 100%;">
                                                 <input type="file" id="pagtoComprovante" style="display: none;">
-                                                <button type="button" id="btnUploadComprovante" class="btn-erp" style="height: 38px; width: 100%; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; border: 1px dashed #cbd5e1; background-color: #f8fafc; cursor: pointer; border-radius: 8px; font-weight: 500; transition: all 0.2s;">
+                                                <button type="button" id="btnUploadComprovante" class="btn-erp" style="height: 38px; flex: 1; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; border: 1px dashed #cbd5e1; background-color: #f8fafc; cursor: pointer; border-radius: 8px; font-weight: 500; transition: all 0.2s;">
                                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.7;">
                                                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                                                         <polyline points="17 8 12 3 7 8"></polyline>
@@ -885,6 +889,10 @@
                                                     </svg>
                                                     <span id="uploadButtonText">Escolher Arquivo</span>
                                                 </button>
+                                                <button type="button" id="btnRemoverComprovante" class="btn-erp" style="display: none; height: 38px; width: 38px; padding: 0; background-color: #fee2e2; border-color: #fca5a5; color: #ef4444; cursor: pointer; align-items: center; justify-content: center; border-radius: 8px;" title="Remover comprovante atual">
+                                                    &times;
+                                                </button>
+                                                <input type="hidden" id="pagtoRemoverComprovante" value="false">
                                             </div>
                                         </div>
                                     </div>
@@ -915,23 +923,6 @@
 
                     <!-- Conteúdo Aba Proposta -->
                     <div class="tab-content-pane" id="pane-anexos" style="display: none;">
-                        
-                        <!-- Gerenciador de Categorias (Itens da Proposta) -->
-                        <div style="background-color: #f8fafc; border-radius: 12px; padding: 1.25rem; border: 1px solid #cbd5e1; margin-bottom: 0.75rem; display: flex; flex-direction: column; gap: 0.75rem;">
-                            <label style="font-size: 0.7rem; color: #0f172a; display: block; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px;">Categorias da Proposta</label>
-                            
-                            <!-- Input para nova categoria -->
-                            <div style="display: flex; gap: 0.5rem; width: 100%;">
-                                <input type="text" id="inputNovaCategoria" placeholder="Escreva uma categoria (ex: Vidros, Alumínio, Portão...)" style="flex: 1; height: 38px !important; border: 1px solid #cbd5e1 !important; border-radius: 8px !important; background-color: #ffffff !important; padding: 0.45rem 0.75rem !important; font-family: 'Outfit', sans-serif !important; font-size: 0.8rem !important; color: #0f172a !important; outline: none !important; box-sizing: border-box !important;">
-                                <button type="button" id="btnAdicionarCategoria" class="btn-erp" style="height: 38px; padding: 0 1rem; background-color: #0f172a; color: #ffffff; border-color: #0f172a; font-weight: 600; font-size: 0.8rem; cursor: pointer; border-radius: 8px; font-family: 'Outfit', sans-serif;">Adicionar</button>
-                            </div>
-                            
-                            <!-- Container onde as tags serão renderizadas -->
-                            <div id="containerCategoriasModal" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.25rem; min-height: 24px; align-items: center;">
-                                <!-- Tags dinâmicas com inputs hidden geradas por JS -->
-                            </div>
-                        </div>
-
                         <!-- PDF da Proposta e Ações -->
                         <div style="display: flex; gap: 1rem; align-items: center; justify-content: space-between; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 0.9rem 1.25rem;">
                             <div style="display: flex; align-items: center; gap: 0.75rem; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 0.75rem 1rem; flex-grow: 1; min-width: 0;">
@@ -952,11 +943,7 @@
 
                 <!-- Seção para Em análise / Não fechada -->
                 <div id="wrapperSemFinanceiro" style="display: none; flex-direction: column; gap: 1rem;">
-                    <div id="modalSemFinanceiroInfo" style="background-color: #f8fafc; border-radius: 12px; padding: 1.25rem; border: 1px solid #f1f5f9;">
-                        <div style="text-align: center; color: #64748b; font-size: 0.85rem;">
-                            Esta proposta está com status <strong id="modalStatusSemFinanceiro"></strong>. Informações de pagamento e prazos de instalação estarão disponíveis assim que a proposta for fechada.
-                        </div>
-                    </div>
+                    <span id="modalStatusSemFinanceiro" style="display: none;"></span>
 
                     <!-- PDF da Proposta (Em análise / Não fechada) -->
                     <div id="wrapperPdfSimple" style="display: flex; gap: 1rem; align-items: center; justify-content: space-between; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 1.25rem;">
@@ -974,10 +961,28 @@
                     </div>
                 </div>
 
-                <!-- Botões de Ação do Formulário -->
-                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; border-top: 1px solid #f1f5f9; padding-top: 1.25rem; margin-top: 0.5rem;">
-                    <button type="button" id="btnCancelarEdicao" class="btn-erp" style="height: 42px; padding: 0 1.5rem;">Cancelar</button>
-                    <button type="submit" id="btnSalvarEdicao" class="btn-erp btn-action-primary" style="height: 42px; padding: 0 2rem; background-color: #0f172a; border-color: #0f172a; color: #ffffff; font-weight: 600;">Salvar Alterações</button>
+                <!-- Gerenciador de Categorias (Itens da Proposta) - Sempre Visível -->
+                <div style="background-color: #f8fafc; border-radius: 12px; padding: 1.25rem; border: 1px solid #cbd5e1; margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.75rem;">
+                    <label style="font-size: 0.7rem; color: #0f172a; display: block; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px;">Categorias da Proposta</label>
+                    
+                    <!-- Input para nova categoria -->
+                    <div style="display: flex; gap: 0.5rem; width: 100%;">
+                        <input type="text" id="inputNovaCategoria" placeholder="Escreva uma categoria (ex: Vidros, Alumínio, Portão...)" style="flex: 1; height: 38px !important; border: 1px solid #cbd5e1 !important; border-radius: 8px !important; background-color: #ffffff !important; padding: 0.45rem 0.75rem !important; font-family: 'Outfit', sans-serif !important; font-size: 0.8rem !important; color: #0f172a !important; outline: none !important; box-sizing: border-box !important;">
+                        <button type="button" id="btnAdicionarCategoria" class="btn-erp" style="height: 38px; padding: 0 1rem; background-color: #0f172a; color: #ffffff; border-color: #0f172a; font-weight: 600; font-size: 0.8rem; cursor: pointer; border-radius: 8px; font-family: 'Outfit', sans-serif;">Adicionar</button>
+                    </div>
+                    
+                    <!-- Container onde as tags serão renderizadas -->
+                    <div id="containerCategoriasModal" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.25rem; min-height: 24px; align-items: center;">
+                        <!-- Tags dinâmicas com inputs hidden geradas por JS -->
+                    </div>
+                </div>
+
+                </div>
+
+                <!-- Botões de Ação do Formulário (Fixos no rodapé do modal) -->
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem; border-top: 1px solid #f1f5f9; padding-top: 0.75rem; margin-top: 0.25rem;">
+                    <button type="button" id="btnCancelarEdicao" class="btn-erp" style="height: 38px; padding: 0 1.25rem;">Cancelar</button>
+                    <button type="submit" id="btnSalvarEdicao" class="btn-erp btn-action-primary" style="height: 38px; padding: 0 1.5rem; background-color: #0f172a; border-color: #0f172a; color: #ffffff; font-weight: 600;">Salvar Alterações</button>
                 </div>
             </form>
         </div>
@@ -1005,6 +1010,7 @@
     <!-- Script JavaScript para lidar com o modal e a edição dinâmica -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            let abaAtivaAtual = 'prazos'; // Aba ativa padrão
             const cards = document.querySelectorAll('.proposta-card');
             const modal = document.getElementById('modalDetalhesProposta');
             const btnFechar = document.getElementById('btnFecharModalDetalhes');
@@ -1414,7 +1420,7 @@
                     `;
 
                     card.addEventListener('click', function() {
-                        abrirPainelAcaoParcela(p.id, p.titulo, parseFloat(p.valor), p.data_pagamento, p.data_pagamento_br || formatarDataBR(p.data_pagamento), p.comprovante_url);
+                        abrirPainelAcaoParcela(p.id, p.titulo, parseFloat(p.valor), p.data_pagamento, p.data_pagamento_br || formatarDataBR(p.data_pagamento), p.comprovante_url, p.comprovante_nome);
                     });
 
                     gridParcelasControl.appendChild(card);
@@ -1426,14 +1432,16 @@
             let localSelectedValor = 0;
             let localSelectedData = '';
             let localSelectedComprovante = '';
+            let localSelectedComprovanteNome = '';
 
             // Exibe o painel de pagamento/estorno de uma parcela específica
-            function abrirPainelAcaoParcela(id, titulo, valor, dataPag, dataPagBR, comprUrl) {
+            function abrirPainelAcaoParcela(id, titulo, valor, dataPag, dataPagBR, comprUrl, comprNome) {
                 selectedParcelaId = id;
                 localSelectedTitulo = titulo;
                 localSelectedValor = valor;
                 localSelectedData = dataPag;
                 localSelectedComprovante = comprUrl;
+                localSelectedComprovanteNome = comprNome || '';
                 panelAcaoParcela.style.display = 'flex';
 
                 btnConfirmarEstorno.classList.remove('confirm-active');
@@ -1502,6 +1510,8 @@
                 btnAdicionarValor.addEventListener('click', function() {
                     abrirPainelAcaoParcela(null, '', 0, '', '', '');
                     btnConfirmarPagto.textContent = 'Confirmar Recebimento';
+                    const btnRemoverComp = document.getElementById('btnRemoverComprovante');
+                    if (btnRemoverComp) btnRemoverComp.style.display = 'none';
                 });
             }
 
@@ -1523,19 +1533,24 @@
                     pagtoValor.value = localSelectedValor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
                     fpPagto.setDate(localSelectedData);
 
-                    // Reseta comprovante upload
+                    // Reseta comprovante upload e flag de remoção
                     pagtoComprovante.value = '';
+                    const inputRemover = document.getElementById('pagtoRemoverComprovante');
+                    if (inputRemover) inputRemover.value = 'false';
+
+                    const btnRemoverComp = document.getElementById('btnRemoverComprovante');
                     if (localSelectedComprovante) {
-                        const parts = localSelectedComprovante.split('/');
-                        uploadButtonText.textContent = parts[parts.length - 1];
+                        uploadButtonText.textContent = localSelectedComprovanteNome || 'Comprovante Anexado';
                         btnUploadComprovante.style.borderColor = '#2563eb';
                         btnUploadComprovante.style.backgroundColor = '#eff6ff';
                         btnUploadComprovante.style.color = '#2563eb';
+                        if (btnRemoverComp) btnRemoverComp.style.display = 'flex';
                     } else {
                         uploadButtonText.textContent = 'Escolher Arquivo';
                         btnUploadComprovante.style.borderColor = '#cbd5e1';
                         btnUploadComprovante.style.backgroundColor = '#f8fafc';
                         btnUploadComprovante.style.color = '#475569';
+                        if (btnRemoverComp) btnRemoverComp.style.display = 'none';
                     }
                 });
             }
@@ -1569,6 +1584,10 @@
 
                 if (pagtoComprovante.files.length > 0) {
                     formData.append('comprovante', pagtoComprovante.files[0]);
+                }
+                const inputRemover = document.getElementById('pagtoRemoverComprovante');
+                if (inputRemover) {
+                    formData.append('remover_comprovante', inputRemover.value);
                 }
 
                 btnConfirmarPagto.disabled = true;
@@ -1862,6 +1881,10 @@
                     // Força trigger no select de status para mostrar/esconder seções
                     editStatus.dispatchEvent(new Event('change'));
 
+                    // Inicializa controle de alterações
+                    valoresIniciais = obterValoresFormulario();
+                    verificarAlteracoes();
+
                     // Abre o modal
                     modal.style.display = 'flex';
                 });
@@ -1911,6 +1934,7 @@
                     if (container.querySelectorAll('input[name="itens"]').length === 0) {
                         container.innerHTML = '<div style="font-size: 0.8rem; color: #94a3b8; padding: 0.25rem 0;">Nenhuma categoria adicionada.</div>';
                     }
+                    verificarAlteracoes();
                 });
                 
                 // Remove o texto placeholder de "Nenhuma categoria" se houver
@@ -1920,6 +1944,7 @@
                 }
                 
                 container.appendChild(tag);
+                verificarAlteracoes();
             }
 
             const btnAddCat = document.getElementById('btnAdicionarCategoria');
@@ -1983,6 +2008,10 @@
                     // Dispara trigger de status para configurar visualização correta de abas
                     editStatus.dispatchEvent(new Event('change'));
                     
+                    // Inicializa controle de alterações (para criação sempre habilitamos Cancelar e Salvar)
+                    temAlteracoes = true;
+                    atualizarBotoesRodape();
+
                     // Abre o modal
                     modal.style.display = 'flex';
                 });
@@ -1991,6 +2020,11 @@
             // Envio do Formulário via Fetch (AJAX POST)
             form.addEventListener('submit', function(e) {
                 e.preventDefault();
+                
+                if (!temAlteracoes) {
+                    fecharModal();
+                    return;
+                }
                 
                 const id = editPropostaId.value;
                 const url = id ? `/clientes/propostas/${id}/editar/` : `/clientes/{{ cliente.id }}/propostas/nova/`;
@@ -2020,7 +2054,7 @@
                     if (data.success) {
                         showToast(data.message, 'success');
                         setTimeout(() => {
-                            window.location.reload(); // Recarrega para atualizar os KPIs e visualizações
+                            window.location.href = window.location.pathname + '?proposta_aberta=' + data.proposta_id + '&aba=' + abaAtivaAtual;
                         }, 1000);
                     } else {
                         showToast('Erro ao salvar proposta: ' + data.message, 'error');
@@ -2122,6 +2156,7 @@
             tabButtons.forEach(button => {
                 button.addEventListener('click', function() {
                     const tabName = button.getAttribute('data-tab');
+                    abaAtivaAtual = tabName;
 
                     // Alterna classe active nos botões
                     tabButtons.forEach(btn => {
@@ -2226,6 +2261,130 @@
 
             interceptarVisualizacaoPdf(mPdfLink);
             interceptarVisualizacaoPdf(mPdfLinkSimple);
+
+            // O controle de abas é realizado no listener principal acima
+
+            // Lógica para o botão de remover comprovante
+            const btnRemoverComp = document.getElementById('btnRemoverComprovante');
+            if (btnRemoverComp) {
+                btnRemoverComp.addEventListener('click', function() {
+                    const inputRemover = document.getElementById('pagtoRemoverComprovante');
+                    if (inputRemover) inputRemover.value = 'true';
+                    
+                    pagtoComprovante.value = '';
+                    uploadButtonText.textContent = 'Escolher Arquivo';
+                    btnUploadComprovante.style.borderColor = '#cbd5e1';
+                    btnUploadComprovante.style.backgroundColor = '#f8fafc';
+                    btnUploadComprovante.style.color = '#475569';
+                    btnRemoverComp.style.display = 'none';
+                });
+            }
+
+            if (pagtoComprovante) {
+                pagtoComprovante.addEventListener('change', function() {
+                    if (pagtoComprovante.files.length > 0) {
+                        const inputRemover = document.getElementById('pagtoRemoverComprovante');
+                        if (inputRemover) inputRemover.value = 'false';
+                        if (btnRemoverComp) btnRemoverComp.style.display = 'flex';
+                    }
+                });
+            }
+
+            // Reabre o modal e foca na aba correspondente após recarregamento (UX aprimorada)
+            const urlParams = new URLSearchParams(window.location.search);
+            const propostaAbertaId = urlParams.get('proposta_aberta');
+            const abaAtiva = urlParams.get('aba');
+            if (propostaAbertaId) {
+                const card = document.querySelector(`.proposta-card[data-id="${propostaAbertaId}"]`);
+                if (card) {
+                    card.click();
+                    if (abaAtiva) {
+                        setTimeout(() => {
+                            const targetTabBtn = document.querySelector(`.tab-button[data-tab="${abaAtiva}"]`);
+                            if (targetTabBtn) {
+                                targetTabBtn.click();
+                            }
+                        }, 100);
+                    }
+                }
+            }
+
+            // --- LÓGICA DE DETECÇÃO DE ALTERAÇÕES NOS BOTÕES DE RODAPÉ (CANCELAR / VOLTAR) ---
+            window.valoresIniciais = {};
+            window.temAlteracoes = false;
+
+            window.obterValoresFormulario = function() {
+                const tags = Array.from(document.getElementById('containerCategoriasModal').querySelectorAll('input[name="itens"]'))
+                                  .map(input => input.value.trim())
+                                  .sort();
+                
+                return {
+                    codigo: document.getElementById('editCodigo').value.trim(),
+                    status: editStatus.value,
+                    data_aceite: editDataAceite.value,
+                    dias_material: document.getElementById('editDiasMaterial').value,
+                    dias_instalacao: document.getElementById('editDiasInstalacao').value,
+                    valor_total: editValorTotal.value.trim(),
+                    desconto: editDesconto.value.trim(),
+                    atrasado: editAtrasado.checked,
+                    pdf_selecionado: editPdfFile && editPdfFile.files.length > 0 ? editPdfFile.files[0].name : '',
+                    categorias: JSON.stringify(tags)
+                };
+            };
+
+            window.verificarAlteracoes = function() {
+                if (!editPropostaId.value) {
+                    temAlteracoes = true;
+                    atualizarBotoesRodape();
+                    return;
+                }
+                const valoresAtuais = obterValoresFormulario();
+                let mudou = false;
+                for (let key in valoresIniciais) {
+                    if (valoresIniciais[key] !== valoresAtuais[key]) {
+                        mudou = true;
+                        break;
+                    }
+                }
+                temAlteracoes = mudou;
+                atualizarBotoesRodape();
+            };
+
+            window.atualizarBotoesRodape = function() {
+                const btnCancelar = document.getElementById('btnCancelarEdicao');
+                const btnSalvar = document.getElementById('btnSalvarEdicao');
+                if (!btnCancelar || !btnSalvar) return;
+
+                if (!temAlteracoes) {
+                    btnCancelar.style.display = 'none';
+                    btnSalvar.textContent = 'Voltar';
+                } else {
+                    btnCancelar.style.display = 'inline-block';
+                    btnSalvar.textContent = 'Salvar Alterações';
+                }
+            };
+
+            const inputsMonitorados = [
+                document.getElementById('editCodigo'),
+                editStatus,
+                editDataAceite,
+                document.getElementById('editDiasMaterial'),
+                document.getElementById('editDiasInstalacao'),
+                editValorTotal,
+                editDesconto,
+                editAtrasado
+            ];
+
+            inputsMonitorados.forEach(input => {
+                if (input) {
+                    input.addEventListener('input', verificarAlteracoes);
+                    input.addEventListener('change', verificarAlteracoes);
+                }
+            });
+
+            if (editPdfFile) {
+                editPdfFile.addEventListener('change', verificarAlteracoes);
+            }
         });
     </script>
 {% endblock %}

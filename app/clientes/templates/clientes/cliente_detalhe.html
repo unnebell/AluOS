@@ -49,8 +49,8 @@
                     <input type="text" name="nome" id="id_nome" value="{{ cliente.nome }}" required autocomplete="off">
                 </div>
                 <div class="form-field col-4">
-                    <label for="id_cpf" style="display: flex; align-items: center; gap: 0.4rem;">CPF <span id="cpf-error-msg" style="color: #ef4444; font-size: 0.75rem; font-weight: 500; display: none;">(Já cadastrado!)</span></label>
-                    <input type="text" name="cpf" id="id_cpf" value="{{ cliente.cpf|default:'' }}" placeholder="000.000.000-00" autocomplete="off">
+                    <label for="id_cpf" style="display: flex; align-items: center; gap: 0.4rem;">CPF / CNPJ <span id="cpf-error-msg" style="color: #ef4444; font-size: 0.75rem; font-weight: 500; display: none;">(Já cadastrado!)</span></label>
+                    <input type="text" name="cpf" id="id_cpf" value="{{ cliente.cpf|default:'' }}" placeholder="CPF ou CNPJ" autocomplete="off">
                 </div>
                 <div class="form-field col-8">
                     <label for="id_apelido">Apelido</label>
@@ -95,11 +95,11 @@
             <h3 class="section-title">Contatos</h3>
             <div class="form-grid">
                 <div class="form-field col-12">
-                    <label for="id_email" style="display: flex; align-items: center; gap: 0.4rem;">Email <span class="star-contato" id="star-email" style="color: #ef4444; font-weight: bold;">*</span> <span id="email-error-msg" style="color: #ef4444; font-size: 0.75rem; font-weight: 500; display: none;">(Já cadastrado!)</span></label>
+                    <label for="id_email" style="display: flex; align-items: center; gap: 0.4rem;">Email <span id="email-error-msg" style="color: #ef4444; font-size: 0.75rem; font-weight: 500; display: none;">(Já cadastrado!)</span></label>
                     <input type="email" name="email" id="id_email" value="{{ cliente.email|default:'' }}" placeholder="exemplo@gmail.com" autocomplete="off">
                 </div>
                 <div class="form-field col-6">
-                    <label for="id_celular">Celular <span class="star-contato" id="star-celular" style="color: #ef4444; font-weight: bold;">*</span></label>
+                    <label for="id_celular">Celular</label>
                     <input type="text" name="celular" id="id_celular" value="{{ cliente.celular|default:'' }}" placeholder="(00) 00000-0000" autocomplete="off">
                 </div>
                 <div class="form-field col-6">
@@ -180,6 +180,7 @@
         // Elementos dos inputs
         const inputNome = document.getElementById('id_nome');
         const inputCpf = document.getElementById('id_cpf');
+        const inputRg = document.getElementById('id_rg');
         const inputEmail = document.getElementById('id_email');
         const inputCelular = document.getElementById('id_celular');
         const inputCelularSecundario = document.getElementById('id_celular_secundario');
@@ -194,7 +195,71 @@
 
         let isFormChanged = false;
         let isCpfDuplicate = false;
+        let isCpfInvalidPattern = false;
         let isEmailDuplicate = false;
+
+        // Funções de Validação Matemática de CPF e CNPJ
+        function validarCPF(cpf) {
+            cpf = cpf.replace(/[^\d]+/g,'');
+            if(cpf === '' || cpf.length !== 11) return false;
+            if (/^(\d)\1{10}$/.test(cpf)) return false;
+            let add = 0;
+            for (let i=0; i < 9; i++) add += parseInt(cpf.charAt(i)) * (10 - i);
+            let rev = 11 - (add % 11);
+            if (rev === 10 || rev === 11) rev = 0;
+            if (rev !== parseInt(cpf.charAt(9))) return false;
+            add = 0;
+            for (let i = 0; i < 10; i++) add += parseInt(cpf.charAt(i)) * (11 - i);
+            rev = 11 - (add % 11);
+            if (rev === 10 || rev === 11) rev = 0;
+            if (rev !== parseInt(cpf.charAt(10))) return false;
+            return true;
+        }
+
+        function validarCNPJ(cnpj) {
+            cnpj = cnpj.replace(/[^\d]+/g,'');
+            if(cnpj === '' || cnpj.length !== 14) return false;
+            if (/^(\d)\1{13}$/.test(cnpj)) return false;
+            let tamanho = cnpj.length - 2
+            let numeros = cnpj.substring(0,tamanho);
+            let digitos = cnpj.substring(tamanho);
+            let soma = 0;
+            let pos = tamanho - 7;
+            for (let i = tamanho; i >= 1; i--) {
+                soma += numeros.charAt(tamanho - i) * pos--;
+                if (pos < 2) pos = 9;
+            }
+            let resultado = soma % 11 < 2 ? 0 : 11 - (soma % 11);
+            if (resultado !== parseInt(digitos.charAt(0))) return false;
+            tamanho = tamanho + 1;
+            numeros = cnpj.substring(0,tamanho);
+            soma = 0;
+            pos = tamanho - 7;
+            for (let i = tamanho; i >= 1; i--) {
+                soma += numeros.charAt(tamanho - i) * pos--;
+                if (pos < 2) pos = 9;
+            }
+            resultado = soma % 11 < 2 ? 0 : 11 - (soma % 11);
+            if (resultado !== parseInt(digitos.charAt(1))) return false;
+            return true;
+        }
+
+        function formatCpfCnpj(value) {
+            const digits = value.replace(/\D/g, '');
+            if (digits.length <= 11) {
+                return digits
+                    .replace(/(\d{3})(\d)/, '$1.$2')
+                    .replace(/(\d{3})(\d)/, '$1.$2')
+                    .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+            } else {
+                return digits
+                    .substring(0, 14)
+                    .replace(/^(\d{2})(\d)/, '$1.$2')
+                    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+                    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+                    .replace(/(\d{4})(\d{1,2})$/, '$1-$2');
+            }
+        }
 
         // Função para validar estrelas de obrigatoriedade
         function updateStarVisibility() {
@@ -204,22 +269,10 @@
             } else {
                 starNome.style.display = 'inline';
             }
-
-            // Contatos (Precisa de pelo menos Email ou Celular principal)
-            const emailVal = inputEmail.value.trim();
-            const celVal = inputCelular.value.trim();
-
-            if (emailVal !== '' || celVal !== '') {
-                starsContato.forEach(s => s.style.display = 'none');
-            } else {
-                starsContato.forEach(s => s.style.display = 'inline');
-            }
         }
 
         // Adiciona listeners para atualizar estrelas
-        [inputNome, inputEmail, inputCelular].forEach(input => {
-            input.addEventListener('input', updateStarVisibility);
-        });
+        inputNome.addEventListener('input', updateStarVisibility);
 
         // Executa uma vez ao carregar
         updateStarVisibility();
@@ -236,9 +289,7 @@
         const clienteId = "{{ cliente.id|default:'' }}";
 
         const checarDuplicidade = debounce((campo, valor, errorSpan, duplicateFlagSetter) => {
-            if (!valor) {
-                errorSpan.style.display = 'none';
-                duplicateFlagSetter(false);
+            if (!valor || isCpfInvalidPattern) {
                 return;
             }
 
@@ -246,6 +297,7 @@
                 .then(res => res.json())
                 .then(data => {
                     if (data.existe) {
+                        errorSpan.innerText = '(Já cadastrado!)';
                         errorSpan.style.display = 'inline';
                         duplicateFlagSetter(true);
                     } else {
@@ -256,9 +308,84 @@
                 .catch(err => console.error(err));
         }, 400);
 
-        inputCpf.addEventListener('input', function() {
-            checarDuplicidade('cpf', inputCpf.value.trim(), cpfErrorMsg, (val) => isCpfDuplicate = val);
+        function checkCpfCnpjAndRg() {
+            const val = inputCpf.value;
+            const digits = val.replace(/\D/g, '');
+            
+            // 1. Controle do Campo RG (se for CNPJ, desabilita e limpa)
+            if (digits.length > 11) {
+                inputRg.disabled = true;
+                inputRg.value = '';
+                inputRg.placeholder = 'Não aplicável para CNPJ';
+                inputRg.style.backgroundColor = '#f1f5f9';
+                inputRg.style.cursor = 'not-allowed';
+            } else {
+                inputRg.disabled = false;
+                inputRg.placeholder = '';
+                inputRg.style.backgroundColor = '';
+                inputRg.style.cursor = '';
+            }
+
+            // 2. Validação Matemática em tempo real
+            isCpfInvalidPattern = false;
+            if (digits.length > 0) {
+                if (digits.length <= 11) {
+                    if (digits.length === 11) {
+                        if (!validarCPF(digits)) {
+                            isCpfInvalidPattern = true;
+                            cpfErrorMsg.innerText = '(CPF inválido!)';
+                            cpfErrorMsg.style.display = 'inline';
+                        } else {
+                            cpfErrorMsg.style.display = 'none';
+                        }
+                    } else {
+                        isCpfInvalidPattern = true;
+                        cpfErrorMsg.innerText = '(CPF incompleto)';
+                        cpfErrorMsg.style.display = 'inline';
+                    }
+                } else {
+                    if (digits.length === 14) {
+                        if (!validarCNPJ(digits)) {
+                            isCpfInvalidPattern = true;
+                            cpfErrorMsg.innerText = '(CNPJ inválido!)';
+                            cpfErrorMsg.style.display = 'inline';
+                        } else {
+                            cpfErrorMsg.style.display = 'none';
+                        }
+                    } else {
+                        isCpfInvalidPattern = true;
+                        cpfErrorMsg.innerText = '(CNPJ incompleto)';
+                        cpfErrorMsg.style.display = 'inline';
+                    }
+                }
+            } else {
+                cpfErrorMsg.style.display = 'none';
+            }
+
+            // 3. Se não for inválido e estiver completo, checa duplicidade
+            if (!isCpfInvalidPattern && (digits.length === 11 || digits.length === 14)) {
+                checarDuplicidade('cpf', val.trim(), cpfErrorMsg, (val) => isCpfDuplicate = val);
+            } else if (digits.length === 0) {
+                isCpfDuplicate = false;
+            }
+        }
+
+        inputCpf.addEventListener('input', function(e) {
+            let cursorPosition = e.target.selectionStart;
+            const originalLength = e.target.value.length;
+
+            const formatted = formatCpfCnpj(e.target.value);
+            e.target.value = formatted;
+
+            const newLength = formatted.length;
+            cursorPosition = cursorPosition + (newLength - originalLength);
+            e.target.setSelectionRange(cursorPosition, cursorPosition);
+
+            checkCpfCnpjAndRg();
         });
+
+        // Chama uma vez para configurar no carregamento
+        checkCpfCnpjAndRg();
 
         inputEmail.addEventListener('input', function() {
             checarDuplicidade('email', inputEmail.value.trim(), emailErrorMsg, (val) => isEmailDuplicate = val);
@@ -378,18 +505,9 @@
                 hasError = true;
             }
 
-            if (!email && !celular) {
-                [inputEmail, inputCelular].forEach(inp => {
-                    inp.classList.add('input-error');
-                });
-                if (!hasError) {
-                    inputEmail.focus();
-                    hasError = true;
-                }
-            }
 
-            // Validação de duplicados ativos
-            if (isCpfDuplicate) {
+            // Validação de duplicados ou formatos inválidos ativos
+            if (isCpfDuplicate || isCpfInvalidPattern) {
                 inputCpf.classList.add('input-error');
                 if (!hasError) {
                     inputCpf.focus();

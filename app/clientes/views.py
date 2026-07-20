@@ -14,6 +14,52 @@ def clean_float(val):
         return float(val_str)
     except ValueError:
         return 0.0
+def validar_cpf_cnpj(documento):
+    if not documento:
+        return True  # Não preenchido é permitido se não for obrigatório
+    doc_clean = ''.join(filter(str.isdigit, documento))
+    if len(doc_clean) == 11:
+        # Validar CPF
+        if doc_clean == doc_clean[0] * 11:
+            return False
+        for i in range(9, 11):
+            soma = sum(int(doc_clean[num]) * ((i + 1) - num) for num in range(i))
+            d = ((soma * 10) % 11) % 10
+            if d != int(doc_clean[i]):
+                return False
+        return True
+    elif len(doc_clean) == 14:
+        # Validar CNPJ
+        if doc_clean == doc_clean[0] * 14:
+            return False
+        # Primeiro dígito
+        tamanho = 12
+        numeros = doc_clean[:tamanho]
+        soma = 0
+        pos = 5
+        for num in numeros:
+            soma += int(num) * pos
+            pos -= 1
+            if pos < 2:
+                pos = 9
+        resultado = 0 if (soma % 11) < 2 else 11 - (soma % 11)
+        if resultado != int(doc_clean[12]):
+            return False
+        # Segundo dígito
+        tamanho = 13
+        numeros = doc_clean[:tamanho]
+        soma = 0
+        pos = 6
+        for num in numeros:
+            soma += int(num) * pos
+            pos -= 1
+            if pos < 2:
+                pos = 9
+        resultado = 0 if (soma % 11) < 2 else 11 - (soma % 11)
+        if resultado != int(doc_clean[13]):
+            return False
+        return True
+    return False
 
 
 @login_required(login_url='auth')
@@ -47,16 +93,26 @@ def cliente_novo(request):
         celular = request.POST.get('celular', '').strip()
         celular_secundario = request.POST.get('celular_secundario', '').strip()
 
+        # Limpa formatação para contar dígitos e validar
+        cpf_clean = ''.join(filter(str.isdigit, cpf))
+        
+        # Se for CNPJ (mais de 11 dígitos), limpa o RG automaticamente
+        if len(cpf_clean) > 11:
+            rg = ''
+
         # Validações de campos obrigatórios
         if not nome:
             return JsonResponse({'success': False, 'message': 'O campo Nome é obrigatório.'})
         
-        if not email and not celular and not celular_secundario:
-            return JsonResponse({'success': False, 'message': 'É obrigatório informar pelo menos um meio de contato (E-mail ou Celular).'})
+
+        # Validação Matemática de CPF/CNPJ
+        if cpf and not validar_cpf_cnpj(cpf):
+            tipo = 'CNPJ' if len(cpf_clean) > 11 else 'CPF'
+            return JsonResponse({'success': False, 'message': f'O {tipo} informado é inválido.'})
 
         # Validações de duplicidade (CPF e RG)
         if cpf and Cliente.objects.filter(cpf=cpf).exists():
-            return JsonResponse({'success': False, 'message': 'Já existe um cliente cadastrado com este CPF.'})
+            return JsonResponse({'success': False, 'message': 'Já existe um cliente cadastrado com este CPF/CNPJ.'})
 
         if rg and Cliente.objects.filter(rg=rg).exists():
             return JsonResponse({'success': False, 'message': 'Já existe um cliente cadastrado com este RG.'})
@@ -128,16 +184,26 @@ def cliente_detalhe(request, cliente_id):
         celular = request.POST.get('celular', '').strip()
         celular_secundario = request.POST.get('celular_secundario', '').strip()
 
+        # Limpa formatação para contar dígitos e validar
+        cpf_clean = ''.join(filter(str.isdigit, cpf))
+        
+        # Se for CNPJ (mais de 11 dígitos), limpa o RG automaticamente
+        if len(cpf_clean) > 11:
+            rg = ''
+
         # Validações de campos obrigatórios
         if not nome:
             return JsonResponse({'success': False, 'message': 'O campo Nome é obrigatório.'})
         
-        if not email and not celular and not celular_secundario:
-            return JsonResponse({'success': False, 'message': 'É obrigatório informar pelo menos um meio de contato (E-mail ou Celular).'})
+
+        # Validação Matemática de CPF/CNPJ
+        if cpf and not validar_cpf_cnpj(cpf):
+            tipo = 'CNPJ' if len(cpf_clean) > 11 else 'CPF'
+            return JsonResponse({'success': False, 'message': f'O {tipo} informado é inválido.'})
 
         # Validações de duplicidade (CPF e RG)
         if cpf and Cliente.objects.filter(cpf=cpf).exclude(id=cliente.id).exists():
-            return JsonResponse({'success': False, 'message': 'Já existe outro cliente cadastrado com este CPF.'})
+            return JsonResponse({'success': False, 'message': 'Já existe outro cliente cadastrado com este CPF/CNPJ.'})
 
         if rg and Cliente.objects.filter(rg=rg).exclude(id=cliente.id).exists():
             return JsonResponse({'success': False, 'message': 'Já existe outro cliente cadastrado com este RG.'})
@@ -365,7 +431,8 @@ def cliente_propostas(request, cliente_id):
                 'paga': parc.paga,
                 'data_pagamento': parc.data_pagamento.strftime('%Y-%m-%d') if parc.data_pagamento else '',
                 'data_pagamento_br': parc.data_pagamento.strftime('%d/%m/%Y') if parc.data_pagamento else '',
-                'comprovante_url': parc.comprovante.url if parc.comprovante else ''
+                'comprovante_url': parc.comprovante.url if parc.comprovante else '',
+                'comprovante_nome': parc.comprovante_nome_original or ''
             })
         json_parcelas = json.dumps(parcelas_list)
 
@@ -489,6 +556,7 @@ def criar_proposta(request, cliente_id):
             parcelas_pagas_val = 0
 
         try:
+            pdf_proposta_file = request.FILES.get('pdf_proposta')
             proposta = Proposta.objects.create(
                 cliente=cliente,
                 codigo=codigo,
@@ -506,7 +574,8 @@ def criar_proposta(request, cliente_id):
                 data_final=data_final,
                 data_primeiro_pagamento=data_primeiro_pagamento,
                 pagamento_atrasado=pagamento_atrasado,
-                pdf_proposta=request.FILES.get('pdf_proposta')
+                pdf_proposta=pdf_proposta_file,
+                pdf_nome_original=pdf_proposta_file.name if pdf_proposta_file else None
             )
 
             # Criar itens selecionados da proposta
@@ -515,7 +584,7 @@ def criar_proposta(request, cliente_id):
                 if item_nome:
                     ItemProposta.objects.create(proposta=proposta, nome=item_nome, status='Pendente')
 
-            return JsonResponse({'success': True, 'message': 'Proposta criada com sucesso!'})
+            return JsonResponse({'success': True, 'message': 'Proposta criada com sucesso!', 'proposta_id': proposta.id})
         except Exception as e:
             return JsonResponse({'success': False, 'message': str(e)})
 
@@ -602,6 +671,7 @@ def editar_proposta(request, proposta_id):
             pdf_proposta = request.FILES.get('pdf_proposta')
             if pdf_proposta:
                 proposta.pdf_proposta = pdf_proposta
+                proposta.pdf_nome_original = pdf_proposta.name
                 
             proposta.save()
 
@@ -612,7 +682,7 @@ def editar_proposta(request, proposta_id):
                 if item_nome.strip():
                     ItemProposta.objects.create(proposta=proposta, nome=item_nome.strip()[:20], status='Pendente')
 
-            return JsonResponse({'success': True, 'message': 'Proposta atualizada com sucesso!'})
+            return JsonResponse({'success': True, 'message': 'Proposta atualizada com sucesso!', 'proposta_id': proposta.id})
         except Exception as e:
             return JsonResponse({'success': False, 'message': str(e)})
 
@@ -634,6 +704,7 @@ def pagar_parcela(request, parcela_id):
             parcela.data_pagamento = data_pagamento
             if comprovante:
                 parcela.comprovante = comprovante
+                parcela.comprovante_nome_original = comprovante.name
             parcela.save()
 
             # Recalcula a proposta pai
@@ -644,7 +715,8 @@ def pagar_parcela(request, parcela_id):
             return JsonResponse({
                 'success': True,
                 'message': f'Parcela {parcela.numero} paga com sucesso!',
-                'parcelas_pagas': proposta.parcelas_pagas
+                'parcelas_pagas': proposta.parcelas_pagas,
+                'proposta_id': proposta.id
             })
         except Exception as e:
             return JsonResponse({'success': False, 'message': str(e)})
@@ -672,7 +744,8 @@ def estornar_parcela(request, parcela_id):
             return JsonResponse({
                 'success': True,
                 'message': f'Estorno do pagamento realizado com sucesso!',
-                'parcelas_pagas': proposta.parcelas_pagas
+                'parcelas_pagas': proposta.parcelas_pagas,
+                'proposta_id': proposta.id
             })
         except Exception as e:
             return JsonResponse({'success': False, 'message': str(e)})
@@ -705,7 +778,8 @@ def adicionar_pagamento_avulso(request, proposta_id):
                 data_vencimento=data_pagamento,
                 paga=True,
                 data_pagamento=data_pagamento,
-                comprovante=comprovante
+                comprovante=comprovante,
+                comprovante_nome_original=comprovante.name if comprovante else None
             )
 
             # Recalcula
@@ -715,7 +789,8 @@ def adicionar_pagamento_avulso(request, proposta_id):
 
             return JsonResponse({
                 'success': True,
-                'message': 'Valor registrado com sucesso!'
+                'message': 'Valor registrado com sucesso!',
+                'proposta_id': proposta.id
             })
         except Exception as e:
             return JsonResponse({'success': False, 'message': str(e)})
@@ -730,6 +805,7 @@ def editar_parcela(request, parcela_id):
         valor = request.POST.get('valor')
         data_pagamento = request.POST.get('data_pagamento')
         comprovante = request.FILES.get('comprovante')
+        remover_comprovante = request.POST.get('remover_comprovante') == 'true'
 
         if not valor or not data_pagamento:
             return JsonResponse({'success': False, 'message': 'Valor e data de pagamento são obrigatórios.'})
@@ -740,8 +816,16 @@ def editar_parcela(request, parcela_id):
             parcela.valor = clean_float(valor)
             parcela.data_vencimento = data_pagamento
             parcela.data_pagamento = data_pagamento
-            if comprovante:
+            
+            if remover_comprovante:
+                if parcela.comprovante:
+                    parcela.comprovante.delete(save=False)
+                parcela.comprovante = None
+                parcela.comprovante_nome_original = None
+            elif comprovante:
                 parcela.comprovante = comprovante
+                parcela.comprovante_nome_original = comprovante.name
+                
             parcela.save()
 
             # Recalcula a proposta pai
@@ -751,7 +835,8 @@ def editar_parcela(request, parcela_id):
 
             return JsonResponse({
                 'success': True,
-                'message': 'Recebimento atualizado com sucesso!'
+                'message': 'Recebimento atualizado com sucesso!',
+                'proposta_id': proposta.id
             })
         except Exception as e:
             return JsonResponse({'success': False, 'message': str(e)})
