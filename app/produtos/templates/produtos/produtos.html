@@ -8,8 +8,14 @@
     <style>
         /* Aumentar largura do campo descrição */
         .col-descricao {
-            min-width: 320px;
-            width: 35%;
+            max-width: 250px;
+            text-align: left;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        th.col-descricao {
+            text-align: center;
         }
         /* Legenda de campos obrigatórios no modal */
         .modal-required-legend {
@@ -233,10 +239,10 @@
                     <tr>
                         <th style="width: 80px;">Id</th>
                         <th>Fabricante</th>
-                        <th>Cód. Fabricante</th>
-                        <th>Localização</th>
+                        <th>Cod. Fab.</th>
+                        <th>Local</th>
                         <th class="col-descricao">Descrição</th>
-                        <th>Acabamento</th>
+                        <th>Cor</th>
                         <th>Qtd.</th>
                         <th>Unidade</th>
                         <th>Tamanho</th>

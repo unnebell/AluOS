@@ -102,7 +102,14 @@
                     Campos contendo <span class="required-star">*</span> são obrigatórios.
                 </p>
             </div>
-            <button type="button" id="btnVoltar" class="btn-erp">Voltar</button>
+            <div style="display: inline-flex; align-items: center; gap: 0.5rem; position: relative;">
+                <button type="button" id="btnVoltar" class="btn-erp">Voltar</button>
+                <div id="voltar-confirm-actions" style="display: none; align-items: center; gap: 0.75rem; font-family: 'Outfit', sans-serif; font-size: 0.9rem; color: #475569; font-weight: 500; background: #ffffff; border: 1px solid #cbd5e1; padding: 0.5rem 0.75rem; border-radius: 8px; position: absolute; right: 0; top: calc(100% + 6px); z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.08); width: max-content;">
+                    <span>Sair sem salvar?</span>
+                    <button type="button" id="btnCancelarModal" class="btn-erp" style="height: 36px; padding: 0 1rem; font-size: 0.85rem; border-radius: 6px; background: #fafafa; border-color: #cbd5e1; color: #1e293b;">Sim</button>
+                    <button type="button" id="btnEditarModal" class="btn-erp btn-erp-primary" style="height: 36px; padding: 0 1rem; font-size: 0.85rem; border-radius: 6px;">Não</button>
+                </div>
+            </div>
         </header>
 
         <!-- Formulário -->
@@ -271,46 +278,19 @@
                 </button>
                 
                 {% if not is_new %}
-                <button type="button" id="btnExcluir" class="btn-erp btn-erp-danger">
-                    Excluir
-                </button>
+                <div id="delete-confirm-wrapper" style="display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.2s ease;">
+                    <button type="button" id="btnExcluir" class="btn-erp btn-erp-danger">
+                        Excluir
+                    </button>
+                    <div id="delete-confirm-actions" style="display: none; align-items: center; gap: 0.75rem; font-family: 'Outfit', sans-serif; font-size: 0.9rem; color: #ef4444; font-weight: 600;">
+                        <span>Confirmar exclusão?</span>
+                        <button type="button" id="btnConfirmarExcluir" class="btn-erp btn-erp-danger" style="height: 36px; padding: 0 1.25rem; font-size: 0.85rem; border-radius: 6px;">Sim</button>
+                        <button type="button" id="btnCancelarExcluir" class="btn-erp" style="height: 36px; padding: 0 1.25rem; font-size: 0.85rem; border-radius: 6px; background: #fafafa; border-color: #cbd5e1; color: #1e293b;">Não</button>
+                    </div>
+                </div>
                 {% endif %}
             </footer>
         </form>
-    </div>
-
-    <!-- MODAL: Confirmação de Exclusão -->
-    {% if not is_new %}
-    <div id="modalExcluir" class="custom-modal-backdrop">
-        <div class="custom-modal-card">
-            <h4 class="custom-modal-title">Atenção!</h4>
-            <p class="custom-modal-text">Deseja realmente excluir este produto? Essa ação não pode ser desfeita.</p>
-            <div class="custom-modal-actions">
-                <button type="button" id="btnConfirmarExcluir" class="btn-erp btn-erp-danger">Excluir</button>
-                <button type="button" id="btnCancelarExcluir" class="btn-erp">Cancelar</button>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- MODAL: Sucesso na Exclusão -->
-    <div id="modalSucessoExcluir" class="custom-modal-backdrop">
-        <div class="custom-modal-card">
-            <h4 class="custom-modal-title success-title">Sucesso!</h4>
-            <p class="custom-modal-text">Produto excluído com sucesso!</p>
-        </div>
-    </div>
-
-    <!-- MODAL: Alterações Não Salvas -->
-    <div id="modalNaoSalvo" class="custom-modal-backdrop">
-        <div class="custom-modal-card">
-            <h4 class="custom-modal-title">Atenção!</h4>
-            <p class="custom-modal-text">Alguns dados alterados não foram salvos.</p>
-            <div class="custom-modal-actions">
-                <button type="button" id="btnEditarModal" class="btn-erp btn-erp-primary">Editar</button>
-                <button type="button" id="btnCancelarModal" class="btn-erp">Cancelar</button>
-            </div>
-        </div>
     </div>
 {% endblock %}
 
@@ -397,10 +377,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const btnVoltar = document.getElementById('btnVoltar');
     const btnExcluir = document.getElementById('btnExcluir');
     
-    // Modais
-    const modalExcluir = document.getElementById('modalExcluir');
-    const modalSucessoExcluir = document.getElementById('modalSucessoExcluir');
-    const modalNaoSalvo = document.getElementById('modalNaoSalvo');
+    // Confirmações inline
+    const voltarConfirmActions = document.getElementById('voltar-confirm-actions');
+    const deleteConfirmActions = document.getElementById('delete-confirm-actions');
     
     // Botões dos Modais
     const btnConfirmarExcluir = document.getElementById('btnConfirmarExcluir');
@@ -546,33 +525,35 @@ document.addEventListener('DOMContentLoaded', function() {
     // Botão Voltar
     btnVoltar.addEventListener('click', function() {
         if (isFormChanged) {
-            modalNaoSalvo.style.display = 'flex';
+            voltarConfirmActions.style.display = 'inline-flex';
         } else {
             window.location.href = "{% url 'produtos' %}";
         }
     });
 
     btnEditarModal.addEventListener('click', function() {
-        modalNaoSalvo.style.display = 'none';
+        voltarConfirmActions.style.display = 'none';
     });
 
     btnCancelarModal.addEventListener('click', function() {
-        modalNaoSalvo.style.display = 'none';
+        voltarConfirmActions.style.display = 'none';
         window.location.href = "{% url 'produtos' %}";
     });
 
     // Excluir Produto
     if (btnExcluir) {
         btnExcluir.addEventListener('click', function() {
-            modalExcluir.style.display = 'flex';
+            btnExcluir.style.display = 'none';
+            deleteConfirmActions.style.display = 'inline-flex';
         });
 
         btnCancelarExcluir.addEventListener('click', function() {
-            modalExcluir.style.display = 'none';
+            btnExcluir.style.display = 'inline-flex';
+            deleteConfirmActions.style.display = 'none';
         });
 
         btnConfirmarExcluir.addEventListener('click', function() {
-            modalExcluir.style.display = 'none';
+            deleteConfirmActions.style.display = 'none';
             const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
             
             fetch("{% if not is_new %}{% url 'produto_excluir' produto.id %}{% endif %}", {
@@ -585,15 +566,19 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    modalSucessoExcluir.style.display = 'flex';
+                    showNotification('Produto excluído com sucesso!', false);
                     setTimeout(() => {
                         window.location.href = "{% url 'produtos' %}";
                     }, 1500);
                 } else {
                     alert('Erro ao excluir: ' + data.message);
+                    btnExcluir.style.display = 'inline-flex';
                 }
             })
-            .catch(error => console.error(error));
+            .catch(error => {
+                console.error(error);
+                btnExcluir.style.display = 'inline-flex';
+            });
         });
     }
 });

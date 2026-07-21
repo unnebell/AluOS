@@ -277,16 +277,22 @@
     letter-spacing: 0.05em;
 }
 
+.erp-table th:last-child {
+    padding-right: 2.25rem;
+}
+
 /* Bordas verticais e horizontais na tabela */
 .erp-table th,
 .erp-table td {
     border-right: 1px solid #f1f5f9;
     border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
 }
 
 .erp-table th:last-child,
 .erp-table td:last-child {
     border-right: none;
+    padding-right: 2.25rem;
 }
 
 .erp-table td {
