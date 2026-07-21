@@ -75,10 +75,24 @@ def clientes(request):
     else:
         lista_clientes = Cliente.objects.all().order_by('id')
 
+    # Métricas dinâmicas para esquadrias/box
+    from django.db.models import Sum
+    
+    orcamentos_analise = Proposta.objects.filter(status='Em análise').count()
+    obras_fechadas = Proposta.objects.filter(status='Fechada').count()
+    
+    total_faturado_query = Proposta.objects.filter(status='Fechada').aggregate(total=Sum('valor_total'))
+    total_faturado = total_faturado_query['total'] or 0
+    total_faturado_str = f"R$ {total_faturado:,.2f}".replace(',', 'v').replace('.', ',').replace('v', '.')
+
     context = {
         'clientes': lista_clientes,
         'query': query,
-        'total_registros': lista_clientes.count()
+        'total_registros': lista_clientes.count(),
+        'total_clientes_base': Cliente.objects.count(),
+        'orcamentos_analise': orcamentos_analise,
+        'obras_fechadas': obras_fechadas,
+        'total_faturado': total_faturado_str
     }
     return render(request, 'clientes/clientes.html', context)
 

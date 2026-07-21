@@ -41,34 +41,30 @@
         <div class="kpi-card">
             <div class="kpi-content">
                 <span class="kpi-title">Total Clientes</span>
-                <span class="kpi-value">{{ total_registros }}</span>
-                <span class="kpi-trend trend-up"><i class="bi bi-arrow-up-short"></i> 12% este mês</span>
+                <span class="kpi-value">{{ total_clientes_base }}</span>
             </div>
             <div class="kpi-icon-box"><i class="bi bi-people"></i></div>
         </div>
         <div class="kpi-card">
             <div class="kpi-content">
-                <span class="kpi-title">Novos Hoje</span>
-                <span class="kpi-value">3</span>
-                <span class="kpi-trend trend-up"><i class="bi bi-arrow-up-short"></i> 8% vs ontem</span>
+                <span class="kpi-title">Orçamentos em Análise</span>
+                <span class="kpi-value">{{ orcamentos_analise }}</span>
             </div>
-            <div class="kpi-icon-box"><i class="bi bi-person-plus"></i></div>
+            <div class="kpi-icon-box"><i class="bi bi-file-earmark-text"></i></div>
         </div>
         <div class="kpi-card">
             <div class="kpi-content">
-                <span class="kpi-title">Ativos</span>
-                <span class="kpi-value">{{ total_registros }}</span>
-                <span class="kpi-trend text-muted">100% da base</span>
+                <span class="kpi-title">Obras Fechadas</span>
+                <span class="kpi-value">{{ obras_fechadas }}</span>
             </div>
-            <div class="kpi-icon-box"><i class="bi bi-person-check"></i></div>
+            <div class="kpi-icon-box"><i class="bi bi-house-check"></i></div>
         </div>
         <div class="kpi-card">
             <div class="kpi-content">
-                <span class="kpi-title">Taxa Churn</span>
-                <span class="kpi-value">2.4%</span>
-                <span class="kpi-trend trend-down"><i class="bi bi-arrow-down-short"></i> -0.2% vs set</span>
+                <span class="kpi-title">Faturamento Fechado</span>
+                <span class="kpi-value" style="font-size: 1.5rem;">{{ total_faturado }}</span>
             </div>
-            <div class="kpi-icon-box"><i class="bi bi-graph-down"></i></div>
+            <div class="kpi-icon-box"><i class="bi bi-currency-dollar"></i></div>
         </div>
     </div>
 
