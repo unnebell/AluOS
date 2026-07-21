@@ -1,0 +1,631 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load tz %}
+
+{% block title %}{% if is_new %}Novo Produto{% else %}{{ produto.descricao }} - Detalhes{% endif %} - AluOS{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'produtos/css/style-produtos.css' %}">
+    <style>
+        .main-content {
+            max-width: 100% !important;
+            padding: 1rem !important;
+        }
+        /* Redesign do Modal de Confirmação de Exclusão */
+        #modalExcluir .custom-modal-card {
+            max-width: 450px !important;
+            text-align: center;
+            align-items: center;
+            padding: 2rem !important;
+            border-radius: 16px !important;
+        }
+        #modalExcluir .custom-modal-title {
+            font-size: 1.25rem !important;
+            font-weight: 700 !important;
+            color: #1e293b !important;
+            margin-bottom: 0.75rem !important;
+        }
+        #modalExcluir .custom-modal-text {
+            font-size: 0.95rem !important;
+            color: #64748b !important;
+            margin-bottom: 1.5rem !important;
+            line-height: 1.5 !important;
+        }
+        #modalExcluir .custom-modal-actions {
+            display: flex !important;
+            gap: 1rem !important;
+            justify-content: center !important;
+            width: 100% !important;
+        }
+        #modalExcluir .custom-modal-actions button {
+            flex: 1 !important;
+            justify-content: center !important;
+            font-weight: 600 !important;
+            font-size: 0.9rem !important;
+            height: 40px !important;
+        }
+        .product-form-container {
+            background-color: #ffffff;
+            border-radius: 16px;
+            padding: 1.25rem 1.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.025);
+            max-width: 100%;
+            margin: 0;
+        }
+        .product-detail-header {
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+        .product-title-name {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #334155;
+            margin: 2rem 0 1rem 0;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #f1f5f9;
+            font-family: 'Outfit', sans-serif;
+        }
+        .product-detail-footer {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid #f1f5f9;
+        }
+        /* Asterisco vermelho */
+        .required-star {
+            color: #ef4444;
+            font-weight: bold;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="product-form-container">
+        <!-- Cabeçalho -->
+        <header class="product-detail-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 class="product-title-name" id="productNameHeader">
+                    {% if is_new %}Novo Produto{% else %}{{ produto.descricao }}{% endif %}
+                </h1>
+                <p style="font-size: 0.8rem; color: #94a3b8; margin: 0; margin-top: 0.25rem;">
+                    Campos contendo <span class="required-star">*</span> são obrigatórios.
+                </p>
+            </div>
+            <button type="button" id="btnVoltar" class="btn-erp">Voltar</button>
+        </header>
+
+        <!-- Formulário -->
+        <form id="productForm" method="POST" action="{% if is_new %}{% url 'produto_criar' %}{% else %}{% url 'produto_detalhe' produto.id %}{% endif %}">
+            {% csrf_token %}
+            
+            <!-- Guias de Navegação (Tabs) -->
+            {% if not is_new %}
+            <div class="tabs-navigation" style="display: flex; gap: 1rem; border-bottom: 2px solid #e2e8f0; margin-bottom: 1.25rem; padding-bottom: 0.25rem; font-family: 'Outfit', sans-serif;">
+                <button type="button" class="tab-btn active" id="btn-tab-detalhes" onclick="switchTab('tab-detalhes')" style="background: none; border: none; font-size: 0.95rem; font-weight: 600; color: #3b82f6; border-bottom: 2px solid #3b82f6; padding: 0.5rem 1rem; cursor: pointer; transition: all 0.2s;">
+                    <i class="bi bi-pencil-square"></i> Dados do Produto
+                </button>
+                <button type="button" class="tab-btn" id="btn-tab-historico" onclick="switchTab('tab-historico')" style="background: none; border: none; font-size: 0.95rem; font-weight: 600; color: #64748b; padding: 0.5rem 1rem; cursor: pointer; transition: all 0.2s;">
+                    <i class="bi bi-clock-history"></i> Histórico de Alterações
+                </button>
+            </div>
+            {% endif %}
+
+            <!-- Conteúdo: Abas -->
+            <div id="tab-detalhes" class="tab-content-item">
+                <div class="form-grid">
+                    <!-- Linha 1: ID, Cód. Fabricante, Localização e Fabricante -->
+                    {% if not is_new %}
+                    <div class="form-field" style="grid-column: span 1;">
+                        <label for="prod_id">ID</label>
+                        <input type="text" id="prod_id" value="{{ produto.id }}" disabled>
+                    </div>
+                    {% endif %}
+                    <div class="form-field" style="grid-column: span {% if not is_new %}2{% else %}3{% endif %};">
+                        <label for="prod_id_fabricante">Cód. Fabricante</label>
+                        <input type="text" name="id_fabricante" id="prod_id_fabricante" value="{{ produto.id_fabricante|default:'' }}">
+                    </div>
+                    <div class="form-field" style="grid-column: span 3;">
+                        <label for="prod_localizacao">Localização</label>
+                        <input type="text" name="localizacao" id="prod_localizacao" value="{{ produto.localizacao|default:'' }}" placeholder="Ex: A01G01">
+                    </div>
+                    <div class="form-field" style="grid-column: span 6;">
+                        <label for="prod_fabricante">Fabricante <span class="required-star">*</span></label>
+                        <input type="text" name="fabricante" id="prod_fabricante" value="{{ produto.fabricante|default:'' }}" required>
+                    </div>
+
+                    <!-- Linha 2: Linha do Fabricante e Descrição -->
+                    <div class="form-field col-4">
+                        <label for="prod_linha">Linha do Fabricante</label>
+                        <input type="text" name="linha" id="prod_linha" value="{{ produto.linha|default:'' }}" placeholder="Ex: Produtiva 25">
+                    </div>
+                    <div class="form-field col-8">
+                        <label for="prod_descricao">Descrição <span class="required-star">*</span></label>
+                        <input type="text" name="descricao" id="prod_descricao" value="{{ produto.descricao|default:'' }}" required>
+                    </div>
+
+                    <!-- Linha 3: Acabamento, Unidade, Tamanho, Grupo e Sub-grupo -->
+                    <div class="form-field col-2">
+                        <label for="prod_acabamento">Acabamento <span class="required-star">*</span></label>
+                        <select name="acabamento" id="prod_acabamento" required>
+                            <option value="">Selecione...</option>
+                            <option value="Preto" {% if produto.acabamento == 'Preto' %}selected{% endif %}>Preto</option>
+                            <option value="Branco" {% if produto.acabamento == 'Branco' %}selected{% endif %}>Branco</option>
+                            <option value="Fosco" {% if produto.acabamento == 'Fosco' %}selected{% endif %}>Fosco</option>
+                            <option value="Natural" {% if produto.acabamento == 'Natural' %}selected{% endif %}>Natural</option>
+                        </select>
+                    </div>
+                    <div class="form-field col-2">
+                        <label for="prod_unidade">Unidade <span class="required-star">*</span></label>
+                        <select name="unidade" id="prod_unidade" required>
+                            <option value="">Selecione...</option>
+                            <option value="PCT" {% if produto.unidade == 'PCT' %}selected{% endif %}>PCT</option>
+                            <option value="BAR" {% if produto.unidade == 'BAR' %}selected{% endif %}>BAR</option>
+                            <option value="KIT" {% if produto.unidade == 'KIT' %}selected{% endif %}>KIT</option>
+                        </select>
+                    </div>
+                    <div class="form-field col-2">
+                        <label for="prod_tamanho">Tamanho</label>
+                        <input type="text" name="tamanho" id="prod_tamanho" value="{{ produto.tamanho|default:'' }}">
+                    </div>
+                    <div class="form-field col-3">
+                        <label for="prod_grupo">Grupo</label>
+                        <select name="grupo" id="prod_grupo" onchange="atualizarSubGrupos()">
+                            <option value="">Selecione...</option>
+                            <option value="Esquadrias" {% if produto.grupo == 'Esquadrias' %}selected{% endif %}>Esquadrias</option>
+                            <option value="Pele de Vidro" {% if produto.grupo == 'Pele de Vidro' %}selected{% endif %}>Pele de Vidro</option>
+                            <option value="ACM" {% if produto.grupo == 'ACM' %}selected{% endif %}>ACM</option>
+                            <option value="Guarda Corpo" {% if produto.grupo == 'Guarda Corpo' %}selected{% endif %}>Guarda Corpo</option>
+                        </select>
+                    </div>
+                    <div class="form-field col-3">
+                        <label for="prod_sub_grupo">Sub-grupo</label>
+                        <select name="sub_grupo" id="prod_sub_grupo">
+                            <option value="">Selecione o grupo primeiro...</option>
+                        </select>
+                    </div>
+
+                    <!-- Linha 4: Quantidade, Preços e Calculadora Integrada -->
+                    <div class="form-field col-2">
+                        <label for="prod_quantidade">Qtd <span class="required-star">*</span></label>
+                        <input type="number" name="quantidade" id="prod_quantidade" value="{{ produto.quantidade|default:'0' }}" required min="0">
+                    </div>
+                    <div class="form-field col-2">
+                        <label for="prod_preco_custo">Preço Custo <span class="required-star">*</span></label>
+                        <input type="text" name="preco_custo" id="prod_preco_custo" value="{{ produto.preco_custo|floatformat:2|default:'0,00' }}" required placeholder="0,00" oninput="calcularPrecoVenda()">
+                    </div>
+                    <div class="form-field col-2">
+                        <label for="prod_preco_venda">Preço Venda <span class="required-star">*</span></label>
+                        <input type="text" name="preco_venda" id="prod_preco_venda" value="{{ produto.preco_venda|floatformat:2|default:'0,00' }}" required placeholder="0,00">
+                    </div>
+                    <div class="form-field col-3">
+                        <label for="prod_formula_venda">Fórmula/Multiplicador</label>
+                        <select name="formula_venda" id="prod_formula_venda" onchange="alterarFormulaVenda()">
+                            <option value="custo * 2 * 1.25" {% if produto.formula_venda == 'custo * 2 * 1.25' %}selected{% endif %}>Custo x 2 x 1.25 (2.50)</option>
+                            <option value="custo * 2 * 1.35" {% if produto.formula_venda == 'custo * 2 * 1.35' %}selected{% endif %}>Custo x 2 x 1.35 (2.70)</option>
+                            <option value="custom" {% if produto.formula_venda != 'custo * 2 * 1.25' and produto.formula_venda != 'custo * 2 * 1.35' and produto.formula_venda %}selected{% endif %}>Multiplicador Customizado</option>
+                        </select>
+                    </div>
+                    <div class="form-field col-3" id="custom_factor_wrapper" style="display: none;">
+                        <label for="prod_multiplicador_custom">Mult. Customizado</label>
+                        <input type="number" step="0.01" min="0" id="prod_multiplicador_custom" value="{% if produto.formula_venda != 'custo * 2 * 1.25' and produto.formula_venda != 'custo * 2 * 1.35' %}{{ produto.formula_venda }}{% else %}2.50{% endif %}" oninput="calcularPrecoVenda()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aba de Histórico de Alterações -->
+            {% if not is_new %}
+            <div id="tab-historico" class="tab-content-item" style="display: none;">
+                {% if historico %}
+                <div class="erp-table-wrapper" style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+                    <div class="erp-table-scroll" style="max-height: 250px;">
+                        <table class="erp-table" style="font-size: 0.85rem; min-width: 100%;">
+                            <thead>
+                                <tr style="background-color: #f8fafc; position: sticky; top: 0; z-index: 10;">
+                                    <th style="padding: 0.75rem 1rem;">Data/Hora</th>
+                                    <th style="padding: 0.75rem 1rem;">Usuário</th>
+                                    <th style="padding: 0.75rem 1rem;">Campo</th>
+                                    <th style="padding: 0.75rem 1rem;">Valor Antigo</th>
+                                    <th style="padding: 0.75rem 1rem;">Valor Novo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for h in historico %}
+                                <tr>
+                                    <td style="padding: 0.75rem 1rem;">{{ h.timestamp }}</td>
+                                    <td style="padding: 0.75rem 1rem;">{{ h.usuario }}</td>
+                                    <td style="padding: 0.75rem 1rem; font-weight: 600; color: #475569;">{{ h.campo }}</td>
+                                    <td style="padding: 0.75rem 1rem; color: #ef4444; font-family: monospace;">{{ h.valor_antigo|default:"-" }}</td>
+                                    <td style="padding: 0.75rem 1rem; color: #10b981; font-family: monospace;">{{ h.valor_novo|default:"-" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% else %}
+                <div style="text-align: center; color: #64748b; padding: 2rem; font-family: 'Outfit', sans-serif; font-weight: 500;">
+                    <i class="bi bi-info-circle" style="font-size: 1.8rem; display: block; margin-bottom: 0.5rem; color: #94a3b8;"></i>
+                    Nenhuma alteração registrada ainda para este produto.
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Rodapé de Ações -->
+            <footer class="product-detail-footer">
+                <div id="footer-notification" style="margin-right: auto; font-family: 'Outfit', sans-serif; font-size: 0.875rem; font-weight: 500; display: none; align-items: center; gap: 0.4rem; transition: opacity 0.3s ease;"></div>
+                
+                <button type="submit" id="btnSalvar" class="btn-erp btn-erp-primary" style="{% if is_new %}display: flex;{% else %}display: none;{% endif %}">
+                    Salvar
+                </button>
+                
+                {% if not is_new %}
+                <button type="button" id="btnExcluir" class="btn-erp btn-erp-danger">
+                    Excluir
+                </button>
+                {% endif %}
+            </footer>
+        </form>
+    </div>
+
+    <!-- MODAL: Confirmação de Exclusão -->
+    {% if not is_new %}
+    <div id="modalExcluir" class="custom-modal-backdrop">
+        <div class="custom-modal-card">
+            <h4 class="custom-modal-title">Atenção!</h4>
+            <p class="custom-modal-text">Deseja realmente excluir este produto? Essa ação não pode ser desfeita.</p>
+            <div class="custom-modal-actions">
+                <button type="button" id="btnConfirmarExcluir" class="btn-erp btn-erp-danger">Excluir</button>
+                <button type="button" id="btnCancelarExcluir" class="btn-erp">Cancelar</button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- MODAL: Sucesso na Exclusão -->
+    <div id="modalSucessoExcluir" class="custom-modal-backdrop">
+        <div class="custom-modal-card">
+            <h4 class="custom-modal-title success-title">Sucesso!</h4>
+            <p class="custom-modal-text">Produto excluído com sucesso!</p>
+        </div>
+    </div>
+
+    <!-- MODAL: Alterações Não Salvas -->
+    <div id="modalNaoSalvo" class="custom-modal-backdrop">
+        <div class="custom-modal-card">
+            <h4 class="custom-modal-title">Atenção!</h4>
+            <p class="custom-modal-text">Alguns dados alterados não foram salvos.</p>
+            <div class="custom-modal-actions">
+                <button type="button" id="btnEditarModal" class="btn-erp btn-erp-primary">Editar</button>
+                <button type="button" id="btnCancelarModal" class="btn-erp">Cancelar</button>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Dados de Sub-Grupos
+const subGruposPorGrupo = {
+    "Esquadrias": ["Portas", "Janelas", "Maxim Ar"],
+    "Pele de Vidro": ["Estrutura", "Quadro"],
+    "ACM": [],
+    "Guarda Corpo": ["Montante", "Autoportante", "Torre Inox", "Infinito"]
+};
+let isFormChanged = false;
+
+// Formatação monetária nos inputs
+function formatMoney(value) {
+    return parseFloat(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function parseMoney(value) {
+    if (!value) return 0;
+    return parseFloat(value.toString().replace(/\./g, '').replace(',', '.').replace('R$', '').trim()) || 0;
+}
+
+// Atualiza dinamicamente as opções do sub-grupo
+function atualizarSubGrupos(selecionado = "") {
+    const grupoSelect = document.getElementById('prod_grupo');
+    const subGrupoSelect = document.getElementById('prod_sub_grupo');
+    const grupo = grupoSelect.value;
+
+    subGrupoSelect.innerHTML = '';
+
+    if (!grupo || !subGruposPorGrupo[grupo] || subGruposPorGrupo[grupo].length === 0) {
+        subGrupoSelect.innerHTML = '<option value="">Sem sub-grupos</option>';
+        return;
+    }
+
+    subGrupoSelect.innerHTML = '<option value="">Selecione...</option>';
+    subGruposPorGrupo[grupo].forEach(sub => {
+        const selectedAttr = sub === selecionado ? 'selected' : '';
+        subGrupoSelect.innerHTML += `<option value="${sub}" ${selectedAttr}>${sub}</option>`;
+    });
+}
+
+// Lógica de mudança de fórmula de venda
+function alterarFormulaVenda() {
+    const formulaSelect = document.getElementById('prod_formula_venda');
+    const customFactorWrapper = document.getElementById('custom_factor_wrapper');
+    
+    if (formulaSelect.value === 'custom') {
+        customFactorWrapper.style.display = 'flex';
+    } else {
+        customFactorWrapper.style.display = 'none';
+    }
+    calcularPrecoVenda();
+}
+
+// Lógica da calculadora em tempo real
+function calcularPrecoVenda() {
+    const precoCustoInput = document.getElementById('prod_preco_custo');
+    const precoVendaInput = document.getElementById('prod_preco_venda');
+    const formulaSelect = document.getElementById('prod_formula_venda');
+    
+    const custo = parseMoney(precoCustoInput.value);
+    let venda = 0;
+
+    if (formulaSelect.value === 'custo * 2 * 1.25') {
+        venda = custo * 2 * 1.25;
+    } else if (formulaSelect.value === 'custo * 2 * 1.35') {
+        venda = custo * 2 * 1.35;
+    } else if (formulaSelect.value === 'custom') {
+        const multiplicador = parseFloat(document.getElementById('prod_multiplicador_custom').value.toString().replace(',', '.')) || 0;
+        venda = custo * multiplicador;
+    }
+
+    if (venda > 0) {
+        precoVendaInput.value = formatMoney(venda);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('productForm');
+    const btnSalvar = document.getElementById('btnSalvar');
+    const btnVoltar = document.getElementById('btnVoltar');
+    const btnExcluir = document.getElementById('btnExcluir');
+    
+    // Modais
+    const modalExcluir = document.getElementById('modalExcluir');
+    const modalSucessoExcluir = document.getElementById('modalSucessoExcluir');
+    const modalNaoSalvo = document.getElementById('modalNaoSalvo');
+    
+    // Botões dos Modais
+    const btnConfirmarExcluir = document.getElementById('btnConfirmarExcluir');
+    const btnCancelarExcluir = document.getElementById('btnCancelarExcluir');
+    const btnEditarModal = document.getElementById('btnEditarModal');
+    const btnCancelarModal = document.getElementById('btnCancelarModal');
+
+    // Inicializar subgrupos e fórmula
+    {% if not is_new %}
+        atualizarSubGrupos("{{ produto.sub_grupo|default:'' }}");
+        alterarFormulaVenda();
+    {% else %}
+        atualizarSubGrupos();
+    {% endif %}
+
+    // Configura máscara para inputs de preço
+    const inputsPreco = [document.getElementById('prod_preco_custo'), document.getElementById('prod_preco_venda')];
+    inputsPreco.forEach(input => {
+        input.addEventListener('blur', function() {
+            const val = parseMoney(this.value);
+            this.value = formatMoney(val);
+        });
+        input.addEventListener('focus', function() {
+            if (this.value) {
+                const val = parseMoney(this.value);
+                this.value = val > 0 ? val.toString().replace('.', ',') : '';
+            }
+        });
+    });
+
+
+
+    // Monitorar alterações no formulário
+    form.addEventListener('input', function() {
+        if (!isFormChanged) {
+            isFormChanged = true;
+            btnSalvar.style.display = 'flex';
+        }
+    });
+
+    form.addEventListener('change', function() {
+        if (!isFormChanged) {
+            isFormChanged = true;
+            btnSalvar.style.display = 'flex';
+        }
+    });
+
+    // Notificações em toast
+    let toastTimeout;
+    function showNotification(mensagem, isError = true) {
+        const notification = document.getElementById('footer-notification');
+        if (!notification) return;
+
+        clearTimeout(toastTimeout);
+        notification.style.color = isError ? '#ef4444' : '#10b981';
+        const icon = isError ? '<i class="bi bi-exclamation-triangle-fill"></i>' : '<i class="bi bi-check-circle-fill"></i>';
+        notification.innerHTML = `${icon} <span>${mensagem}</span>`;
+        notification.style.display = 'flex';
+        notification.style.opacity = '1';
+
+        toastTimeout = setTimeout(() => {
+            notification.style.opacity = '0';
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 300);
+        }, 4000);
+    }
+
+    // Submissão do Formulário
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const fabricante = document.getElementById('prod_fabricante').value.trim();
+        const descricao = document.getElementById('prod_descricao').value.trim();
+        const acabamento = document.getElementById('prod_acabamento').value;
+        const unidade = document.getElementById('prod_unidade').value;
+        const quantidadeVal = parseInt(document.getElementById('prod_quantidade').value);
+        const precoCustoVal = parseMoney(document.getElementById('prod_preco_custo').value);
+        const precoVendaVal = parseMoney(document.getElementById('prod_preco_venda').value);
+
+        if (!fabricante || !descricao || !acabamento || !unidade) {
+            showNotification('Por favor, preencha todos os campos obrigatórios (*).');
+            return;
+        }
+
+        if (isNaN(quantidadeVal) || quantidadeVal < 0) {
+            showNotification('A quantidade deve ser igual ou maior que zero.');
+            return;
+        }
+
+        if (isNaN(precoCustoVal) || precoCustoVal <= 0) {
+            showNotification('O preço de custo deve ser maior que zero.');
+            return;
+        }
+
+        if (isNaN(precoVendaVal) || precoVendaVal <= 0) {
+            showNotification('O preço de venda deve ser maior que zero.');
+            return;
+        }
+
+        const formData = new FormData(form);
+        formData.set('preco_custo', precoCustoVal.toFixed(2));
+        formData.set('preco_venda', precoVendaVal.toFixed(2));
+
+        if (formData.get('formula_venda') === 'custom') {
+            const customMult = document.getElementById('prod_multiplicador_custom').value.toString().replace(',', '.');
+            formData.set('formula_venda', customMult);
+        }
+
+        fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                isFormChanged = false;
+                btnSalvar.style.display = 'none';
+                
+                showNotification('Alterações salvas com sucesso!', false);
+                
+                setTimeout(() => {
+                    if (data.redirect_url) {
+                        window.location.href = data.redirect_url;
+                    } else {
+                        // Recarrega a página automaticamente para sincronizar histórico e dados
+                        window.location.reload();
+                    }
+                }, 2000);
+            } else {
+                showNotification('Erro ao salvar: ' + (data.message || data.errors.join('\n')));
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            showNotification('Erro de conexão ao salvar.');
+        });
+    });
+
+    // Botão Voltar
+    btnVoltar.addEventListener('click', function() {
+        if (isFormChanged) {
+            modalNaoSalvo.style.display = 'flex';
+        } else {
+            window.location.href = "{% url 'produtos' %}";
+        }
+    });
+
+    btnEditarModal.addEventListener('click', function() {
+        modalNaoSalvo.style.display = 'none';
+    });
+
+    btnCancelarModal.addEventListener('click', function() {
+        modalNaoSalvo.style.display = 'none';
+        window.location.href = "{% url 'produtos' %}";
+    });
+
+    // Excluir Produto
+    if (btnExcluir) {
+        btnExcluir.addEventListener('click', function() {
+            modalExcluir.style.display = 'flex';
+        });
+
+        btnCancelarExcluir.addEventListener('click', function() {
+            modalExcluir.style.display = 'none';
+        });
+
+        btnConfirmarExcluir.addEventListener('click', function() {
+            modalExcluir.style.display = 'none';
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            
+            fetch("{% if not is_new %}{% url 'produto_excluir' produto.id %}{% endif %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    modalSucessoExcluir.style.display = 'flex';
+                    setTimeout(() => {
+                        window.location.href = "{% url 'produtos' %}";
+                    }, 1500);
+                } else {
+                    alert('Erro ao excluir: ' + data.message);
+                }
+            })
+            .catch(error => console.error(error));
+        });
+    }
+});
+// Função para alternar abas de detalhes e histórico
+function switchTab(tabId) {
+    document.querySelectorAll('.tab-content-item').forEach(item => {
+        item.style.display = 'none';
+    });
+    document.getElementById(tabId).style.display = 'block';
+
+    const btnDetalhes = document.getElementById('btn-tab-detalhes');
+    const btnHistorico = document.getElementById('btn-tab-historico');
+    const btnExcluir = document.getElementById('btnExcluir');
+    const btnSalvar = document.getElementById('btnSalvar');
+
+    if (btnDetalhes && btnHistorico) {
+        if (tabId === 'tab-detalhes') {
+            btnDetalhes.style.color = '#3b82f6';
+            btnDetalhes.style.borderBottom = '2px solid #3b82f6';
+            btnHistorico.style.color = '#64748b';
+            btnHistorico.style.borderBottom = 'none';
+            if (btnExcluir) btnExcluir.style.display = 'inline-flex';
+            if (btnSalvar && isFormChanged) btnSalvar.style.display = 'inline-flex';
+        } else {
+            btnHistorico.style.color = '#3b82f6';
+            btnHistorico.style.borderBottom = '2px solid #3b82f6';
+            btnDetalhes.style.color = '#64748b';
+            btnDetalhes.style.borderBottom = 'none';
+            if (btnExcluir) btnExcluir.style.display = 'none';
+            if (btnSalvar) btnSalvar.style.display = 'none';
+        }
+    }
+}
+</script>
+{% endblock %}
