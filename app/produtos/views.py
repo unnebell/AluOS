@@ -34,32 +34,75 @@ def clean_int(val):
 @login_required(login_url='auth')
 def produtos(request):
     query = request.GET.get('q', '').strip()
+    selected_fabricante = request.GET.get('fabricante', '').strip()
+    selected_grupo = request.GET.get('grupo', '').strip()
+    selected_sub_grupo = request.GET.get('sub_grupo', '').strip()
+
+    filters = Q(ativo=True)
     if query:
-        lista_produtos = Produto.objects.filter(
+        search_filter = (
             Q(descricao__icontains=query) |
             Q(fabricante__icontains=query) |
             Q(id_fabricante__icontains=query) |
-            Q(id__icontains=query) |
+            Q(localizacao__icontains=query) |
             Q(grupo__icontains=query) |
-            Q(sub_grupo__icontains=query),
-            ativo=True
-        ).order_by('id')
-    else:
-        lista_produtos = Produto.objects.filter(ativo=True).order_by('id')
+            Q(sub_grupo__icontains=query) |
+            Q(acabamento__icontains=query) |
+            Q(tamanho__icontains=query)
+        )
+        if query.isdigit():
+            search_filter |= Q(id=int(query)) | Q(quantidade=int(query))
+        filters &= search_filter
+    if selected_fabricante:
+        filters &= Q(fabricante=selected_fabricante)
+    if selected_grupo:
+        filters &= Q(grupo=selected_grupo)
+    if selected_sub_grupo:
+        filters &= Q(sub_grupo=selected_sub_grupo)
+
+    lista_produtos = Produto.objects.filter(filters).order_by('id')
 
     # Métricas para os KPIs
     total_produtos = lista_produtos.count()
     total_estoque = lista_produtos.aggregate(total=Sum('quantidade'))['total'] or 0
     
-    # 3. Itens com estoque baixo (quantidade < 50)
+    # Itens com estoque baixo (quantidade < 50)
     estoque_baixo = lista_produtos.filter(quantidade__lt=50).count()
 
-    # 4. Itens Pedidos (pedidos de compra cadastrados)
+    # Itens Pedidos (pedidos de compra cadastrados)
     itens_pedidos = PedidoCompra.objects.count()
+
+    # Listas de opções dinâmicas para os filtros em cascata
+    fab_filter = Q(ativo=True)
+    if selected_grupo:
+        fab_filter &= Q(grupo=selected_grupo)
+    if selected_sub_grupo:
+        fab_filter &= Q(sub_grupo=selected_sub_grupo)
+    fabricantes_list = Produto.objects.filter(fab_filter).values_list('fabricante', flat=True).distinct().order_by('fabricante')
+
+    grp_filter = Q(ativo=True)
+    if selected_fabricante:
+        grp_filter &= Q(fabricante=selected_fabricante)
+    if selected_sub_grupo:
+        grp_filter &= Q(sub_grupo=selected_sub_grupo)
+    grupos_list = Produto.objects.filter(grp_filter).exclude(grupo__isnull=True).exclude(grupo='').values_list('grupo', flat=True).distinct().order_by('grupo')
+
+    sub_filter = Q(ativo=True)
+    if selected_fabricante:
+        sub_filter &= Q(fabricante=selected_fabricante)
+    if selected_grupo:
+        sub_filter &= Q(grupo=selected_grupo)
+    sub_grupos_list = Produto.objects.filter(sub_filter).exclude(sub_grupo__isnull=True).exclude(sub_grupo='').values_list('sub_grupo', flat=True).distinct().order_by('sub_grupo')
 
     context = {
         'produtos': lista_produtos,
         'query': query,
+        'selected_fabricante': selected_fabricante,
+        'selected_grupo': selected_grupo,
+        'selected_sub_grupo': selected_sub_grupo,
+        'fabricantes_list': fabricantes_list,
+        'grupos_list': grupos_list,
+        'sub_grupos_list': sub_grupos_list,
         'total_produtos': total_produtos,
         'total_estoque': total_estoque,
         'estoque_baixo': estoque_baixo,

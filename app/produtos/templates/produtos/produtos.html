@@ -18,6 +18,99 @@
             margin-bottom: 1rem;
             font-weight: 500;
         }
+        /* Estilo customizado para os selects de filtros (Custom Dropdown) */
+        .custom-dropdown {
+            position: relative;
+            display: inline-block;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+            height: 38px;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        .dropdown-trigger {
+            padding: 0.55rem 2.2rem 0.55rem 0.85rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background-color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 100%;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2364748b' class='bi bi-chevron-down' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 10px;
+        }
+        .dropdown-trigger:hover {
+            border-color: #94a3b8;
+            background-color: #f8fafc;
+        }
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            min-width: 100%;
+            width: max-content;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            z-index: 1000;
+            max-height: 250px;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        .dropdown-item {
+            padding: 0.55rem 1rem;
+            transition: background-color 0.15s;
+            font-weight: 500;
+            color: #1e293b;
+            white-space: nowrap;
+        }
+        .dropdown-item:hover {
+            background-color: #f1f5f9;
+        }
+        .dropdown-item.selected {
+            background-color: #e2e8f0;
+            font-weight: 600;
+        }
+        /* Item padrão (limpar filtro) com estilo diferenciado e linha divisória */
+        .dropdown-item[data-value=""] {
+            color: #64748b !important;
+            font-weight: 500;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 0.6rem;
+            margin-bottom: 0.25rem;
+        }
+        .dropdown-item[data-value=""]:hover {
+            background-color: #f8fafc;
+            color: #0f172a !important;
+        }
+        /* Botão X Vermelho com Caixa */
+        .btn-clear-filters {
+            width: 38px;
+            height: 38px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background-color: #ffffff;
+            color: #ef4444;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+            outline: none;
+        }
+        .btn-clear-filters:hover {
+            border-color: #fca5a5;
+            background-color: #fef2f2;
+            color: #dc2626 !important;
+        }
     </style>
 {% endblock %}
 
@@ -34,12 +127,61 @@
             </a>
         </div>
         
-        <div class="header-row-2">
-            <form method="GET" action="{% url 'produtos' %}" class="search-box-wrapper" id="searchForm">
-                <i class="bi bi-search search-box-icon"></i>
-                <input type="text" name="q" value="{{ query }}" class="search-box-input" placeholder="Buscar por descrição, fabricante, código ou ID..." autofocus autocomplete="off">
+        <div class="header-row-2" style="display: flex; gap: 0.75rem; width: 100%; align-items: center; flex-wrap: wrap;">
+            <form method="GET" action="{% url 'produtos' %}" id="searchForm" style="display: flex; gap: 0.75rem; flex-grow: 1; align-items: center; margin: 0; flex-wrap: wrap;">
+                <!-- Campo de busca -->
+                <div class="search-box-wrapper" style="flex-grow: 1; min-width: 250px; max-width: 400px; margin: 0;">
+                    <i class="bi bi-search search-box-icon"></i>
+                    <input type="text" name="q" value="{{ query }}" class="search-box-input" placeholder="Buscar por descrição, fabricante, código ou ID..." autofocus autocomplete="off">
+                </div>
+                
+                <!-- Filtro Fabricante -->
+                <div class="custom-dropdown" id="dropdown-fabricante" style="min-width: 150px;">
+                    <input type="hidden" name="fabricante" value="{{ selected_fabricante }}">
+                    <div class="dropdown-trigger">
+                        <span>{% if selected_fabricante %}{{ selected_fabricante }}{% else %}Fabricante{% endif %}</span>
+                    </div>
+                    <div class="dropdown-menu">
+                        <div class="dropdown-item {% if not selected_fabricante %}selected{% endif %}" data-value="">Fabricante</div>
+                        {% for fab in fabricantes_list %}
+                            <div class="dropdown-item {% if selected_fabricante == fab %}selected{% endif %}" data-value="{{ fab }}">{{ fab }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Filtro Grupo -->
+                <div class="custom-dropdown" id="dropdown-grupo" style="min-width: 120px;">
+                    <input type="hidden" name="grupo" value="{{ selected_grupo }}">
+                    <div class="dropdown-trigger">
+                        <span>{% if selected_grupo %}{{ selected_grupo }}{% else %}Grupo{% endif %}</span>
+                    </div>
+                    <div class="dropdown-menu">
+                        <div class="dropdown-item {% if not selected_grupo %}selected{% endif %}" data-value="">Grupo</div>
+                        {% for grp in grupos_list %}
+                            <div class="dropdown-item {% if selected_grupo == grp %}selected{% endif %}" data-value="{{ grp }}">{{ grp }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Filtro Subgrupo -->
+                <div class="custom-dropdown" id="dropdown-sub-grupo" style="min-width: 140px;">
+                    <input type="hidden" name="sub_grupo" value="{{ selected_sub_grupo }}">
+                    <div class="dropdown-trigger">
+                        <span>{% if selected_sub_grupo %}{{ selected_sub_grupo }}{% else %}Subgrupo{% endif %}</span>
+                    </div>
+                    <div class="dropdown-menu">
+                        <div class="dropdown-item {% if not selected_sub_grupo %}selected{% endif %}" data-value="">Subgrupo</div>
+                        {% for sub in sub_grupos_list %}
+                            <div class="dropdown-item {% if selected_sub_grupo == sub %}selected{% endif %}" data-value="{{ sub }}">{{ sub }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <!-- Botão Limpar Filtros (X vermelho dentro de uma caixa do estilo do botão voltar) -->
+                <button type="button" id="btnLimparFiltros" class="btn-clear-filters" style="display: {% if query or selected_fabricante or selected_grupo or selected_sub_grupo %}flex{% else %}none{% endif %}; align-items: center; justify-content: center; margin-left: 0.25rem;" title="Limpar Filtros">
+                    <i class="bi bi-x" style="font-size: 1.5rem; line-height: 0;"></i>
+                </button>
             </form>
-            <div class="header-actions">
+            <div class="header-actions" style="flex-shrink: 0; margin-left: auto;">
                 <a href="{% url 'produto_criar' %}" class="btn-erp btn-erp-primary" style="text-decoration: none;">
                     <i class="bi bi-plus-lg"></i> Novo Produto
                 </a>
@@ -221,43 +363,166 @@ document.addEventListener('DOMContentLoaded', function() {
     if (searchInput && searchForm && tableBody) {
         searchForm.addEventListener('submit', e => e.preventDefault());
 
-        searchInput.addEventListener('input', function() {
-            clearTimeout(debounceTimer);
+        // Configuração de Eventos dos Dropdowns Customizados
+        function bindDropdownEvents(dropdown) {
+            const trigger = dropdown.querySelector('.dropdown-trigger');
+            const menu = dropdown.querySelector('.dropdown-menu');
+            const hiddenInput = dropdown.querySelector('input[type="hidden"]');
+            
+            // Usamos um clone do trigger para remover listeners anteriores e evitar duplicação de cliques
+            const newTrigger = trigger.cloneNode(true);
+            trigger.parentNode.replaceChild(newTrigger, trigger);
+
+            newTrigger.addEventListener('click', function(e) {
+                e.stopPropagation();
+                // Fecha outros menus abertos
+                document.querySelectorAll('.custom-dropdown .dropdown-menu').forEach(otherMenu => {
+                    if (otherMenu !== menu) otherMenu.style.display = 'none';
+                });
+                menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+            });
+
+            const items = dropdown.querySelectorAll('.dropdown-item');
+            items.forEach(item => {
+                const newItem = item.cloneNode(true);
+                item.parentNode.replaceChild(newItem, item);
+
+                newItem.addEventListener('click', function() {
+                    const val = this.getAttribute('data-value');
+                    hiddenInput.value = val;
+                    newTrigger.querySelector('span').innerText = this.innerText;
+
+                    // Destaca o item selecionado
+                    dropdown.querySelectorAll('.dropdown-item').forEach(i => i.classList.remove('selected'));
+                    this.classList.add('selected');
+
+                    menu.style.display = 'none';
+
+                    // Dispara a atualização assíncrona
+                    atualizarListagem();
+                });
+            });
+        }
+
+        // Lógica AJAX unificada
+        function atualizarListagem() {
             const query = searchInput.value;
+            const url = new URL(window.location.href);
+            
+            if (query) {
+                url.searchParams.set('q', query);
+            } else {
+                url.searchParams.delete('q');
+            }
+
+            // Atualiza parâmetros dos dropdowns customizados
+            document.querySelectorAll('.custom-dropdown input[type="hidden"]').forEach(input => {
+                if (input.value) {
+                    url.searchParams.set(input.name, input.value);
+                } else {
+                    url.searchParams.delete(input.name);
+                }
+            });
+
             tableBody.style.opacity = '0.5';
 
-            debounceTimer = setTimeout(() => {
-                const url = new URL(window.location.href);
-                if (query) {
-                    url.searchParams.set('q', query);
-                } else {
-                    url.searchParams.delete('q');
+            fetch(url.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(response => response.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+
+                const newTableBody = doc.querySelector('.erp-table tbody');
+                if (newTableBody) tableBody.innerHTML = newTableBody.innerHTML;
+
+                const newTableFooter = doc.querySelector('.erp-table-footer');
+                if (newTableFooter && tableFooter) tableFooter.innerHTML = newTableFooter.innerHTML;
+
+                const newKpiGrid = doc.querySelector('.kpis-grid');
+                if (newKpiGrid && kpiGrid) kpiGrid.innerHTML = newKpiGrid.innerHTML;
+
+                // Atualiza as opções do menu de cada dropdown com a resposta HTML
+                document.querySelectorAll('.custom-dropdown').forEach(dropdown => {
+                    const id = dropdown.id;
+                    const newDropdown = doc.getElementById(id);
+                    if (newDropdown) {
+                        const menu = dropdown.querySelector('.dropdown-menu');
+                        const newMenu = newDropdown.querySelector('.dropdown-menu');
+                        if (menu && newMenu) menu.innerHTML = newMenu.innerHTML;
+
+                        const triggerSpan = dropdown.querySelector('.dropdown-trigger span');
+                        const newTriggerSpan = newDropdown.querySelector('.dropdown-trigger span');
+                        if (triggerSpan && newTriggerSpan) triggerSpan.innerText = newTriggerSpan.innerText;
+
+                        // Reassocia eventos aos novos elementos carregados
+                        bindDropdownEvents(dropdown);
+                    }
+                });
+
+                // Controla a visibilidade do botão 'X' de limpar filtros
+                const btnLimpar = document.getElementById('btnLimparFiltros');
+                if (btnLimpar) {
+                    const hasFilter = query || Array.from(document.querySelectorAll('.custom-dropdown input[type="hidden"]')).some(input => input.value);
+                    btnLimpar.style.display = hasFilter ? 'flex' : 'none';
                 }
 
-                fetch(url.toString(), {
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                })
-                .then(response => response.text())
-                .then(html => {
-                    const parser = new DOMParser();
-                    const doc = parser.parseFromString(html, 'text/html');
+                window.history.replaceState({}, '', url.toString());
+            })
+            .catch(error => console.error('Erro ao buscar produtos:', error))
+            .finally(() => {
+                tableBody.style.opacity = '1';
+            });
+        }
 
-                    const newTableBody = doc.querySelector('.erp-table tbody');
-                    if (newTableBody) tableBody.innerHTML = newTableBody.innerHTML;
+        searchInput.addEventListener('input', function() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(atualizarListagem, 200);
+        });
 
-                    const newTableFooter = doc.querySelector('.erp-table-footer');
-                    if (newTableFooter && tableFooter) tableFooter.innerHTML = newTableFooter.innerHTML;
+        // Inicializa eventos nos dropdowns
+        document.querySelectorAll('.custom-dropdown').forEach(bindDropdownEvents);
 
-                    const newKpiGrid = doc.querySelector('.kpis-grid');
-                    if (newKpiGrid && kpiGrid) kpiGrid.innerHTML = newKpiGrid.innerHTML;
+        // Ouvinte do botão de limpar filtros
+        const btnLimpar = document.getElementById('btnLimparFiltros');
+        if (btnLimpar) {
+            btnLimpar.addEventListener('click', function() {
+                // Limpa campo de texto de busca
+                if (searchInput) searchInput.value = '';
 
-                    window.history.replaceState({}, '', url.toString());
-                })
-                .catch(error => console.error('Erro ao buscar produtos:', error))
-                .finally(() => {
-                    tableBody.style.opacity = '1';
+                // Limpa inputs ocultos e restaura os textos padrões dos triggers
+                document.querySelectorAll('.custom-dropdown').forEach(dropdown => {
+                    const input = dropdown.querySelector('input[type="hidden"]');
+                    if (input) input.value = '';
+
+                    const triggerSpan = dropdown.querySelector('.dropdown-trigger span');
+                    if (triggerSpan) {
+                        // Restaura para o texto original baseado no id do dropdown
+                        if (dropdown.id === 'dropdown-fabricante') triggerSpan.innerText = 'Fabricante';
+                        if (dropdown.id === 'dropdown-grupo') triggerSpan.innerText = 'Grupo';
+                        if (dropdown.id === 'dropdown-sub-grupo') triggerSpan.innerText = 'Subgrupo';
+                    }
+
+                    // Remove destaque de qualquer opção selecionada anteriormente
+                    dropdown.querySelectorAll('.dropdown-item').forEach(item => item.classList.remove('selected'));
+                    const defaultItem = dropdown.querySelector('.dropdown-item[data-value=""]');
+                    if (defaultItem) defaultItem.classList.add('selected');
                 });
-            }, 200);
+
+                // Executa atualização da lista via AJAX
+                atualizarListagem();
+                
+                // Oculta o botão limpar imediatamente
+                if (btnLimpar) btnLimpar.style.display = 'none';
+            });
+        }
+
+        // Fechar menus ao clicar fora
+        document.addEventListener('click', function() {
+            document.querySelectorAll('.custom-dropdown .dropdown-menu').forEach(menu => {
+                menu.style.display = 'none';
+            });
         });
     }
 });
