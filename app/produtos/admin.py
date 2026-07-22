@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Produto, PedidoCompra, HistoricoProduto
+from .models import Produto, PedidoCompra, HistoricoProduto, Movimentacao
 
 @admin.register(Produto)
 class ProdutoAdmin(admin.ModelAdmin):
@@ -20,3 +20,10 @@ class HistoricoProdutoAdmin(admin.ModelAdmin):
     list_filter = ('campo', 'timestamp', 'usuario')
     search_fields = ('produto__descricao', 'campo')
     readonly_fields = ('timestamp',)
+
+@admin.register(Movimentacao)
+class MovimentacaoAdmin(admin.ModelAdmin):
+    list_display = ('id', 'produto', 'tipo', 'quantidade', 'numero_nf', 'fornecedor', 'destino', 'criado_por', 'created_at')
+    list_filter = ('tipo', 'created_at')
+    search_fields = ('produto__descricao', 'numero_nf', 'fornecedor', 'destino')
+

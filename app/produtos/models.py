@@ -123,3 +123,55 @@ def registrar_historico(sender, instance, **kwargs):
                 ))
         if historicos_para_criar:
             HistoricoProduto.objects.bulk_create(historicos_para_criar)
+
+
+class Movimentacao(models.Model):
+    TIPO_CHOICES = [
+        ('entrada', 'Entrada'),
+        ('saida', 'Saída'),
+    ]
+    produto = models.ForeignKey(Produto, on_delete=models.CASCADE, related_name='movimentacoes', verbose_name="Produto")
+    tipo = models.CharField(max_length=10, choices=TIPO_CHOICES, verbose_name="Tipo")
+    quantidade = models.IntegerField(verbose_name="Quantidade")
+    criado_por = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Lançado por")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    # Campos específicos de Entrada (Nota de Entrada)
+    numero_nf = models.CharField(max_length=100, blank=True, null=True, verbose_name="Nº NF")
+    fornecedor = models.CharField(max_length=255, blank=True, null=True, verbose_name="Fornecedor")
+    data_nf = models.DateField(blank=True, null=True, verbose_name="Data NF")
+    data_contabil = models.DateField(blank=True, null=True, verbose_name="Dt. Contábil")
+    data_lancamento = models.DateField(blank=True, null=True, verbose_name="Data Lanç.")
+    valor = models.DecimalField(max_digits=12, decimal_places=2, blank=True, null=True, verbose_name="Valor R$")
+    numero_interno = models.CharField(max_length=100, blank=True, null=True, verbose_name="N. Interno")
+
+    # Campos específicos de Saída
+    data_saida = models.DateField(blank=True, null=True, verbose_name="Data Saída")
+    destino = models.CharField(max_length=255, blank=True, null=True, verbose_name="Destino")
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Movimentação"
+        verbose_name_plural = "Movimentações"
+
+    def clean(self):
+        super().clean()
+        if self.quantidade is not None and self.quantidade <= 0:
+            raise ValidationError({'quantidade': 'A quantidade deve ser maior que zero.'})
+        if self.tipo == 'saida' and self.produto and self.produto.quantidade < self.quantidade:
+            raise ValidationError({'quantidade': 'Quantidade insuficiente em estoque.'})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        is_new = self.pk is None
+        if is_new:
+            if self.tipo == 'entrada':
+                self.produto.quantidade += self.quantidade
+            elif self.tipo == 'saida':
+                self.produto.quantidade -= self.quantidade
+            self.produto.save()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} - {self.quantidade} un - {self.produto.descricao}"
+
