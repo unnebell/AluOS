@@ -125,6 +125,9 @@
                 <button type="button" class="tab-btn" id="btn-tab-historico" onclick="switchTab('tab-historico')" style="background: none; border: none; font-size: 0.95rem; font-weight: 600; color: #64748b; padding: 0.5rem 1rem; cursor: pointer; transition: all 0.2s;">
                     <i class="bi bi-clock-history"></i> Histórico de Alterações
                 </button>
+                <button type="button" class="tab-btn" id="btn-tab-movimentacao" onclick="switchTab('tab-movimentacao')" style="background: none; border: none; font-size: 0.95rem; font-weight: 600; color: #64748b; padding: 0.5rem 1rem; cursor: pointer; transition: all 0.2s;">
+                    <i class="bi bi-arrow-left-right"></i> Movimentação
+                </button>
             </div>
             {% endif %}
 
@@ -267,6 +270,77 @@
                 </div>
                 {% endif %}
             </div>
+            
+            <!-- Aba de Movimentação -->
+            <div id="tab-movimentacao" class="tab-content-item" style="display: none; font-family: 'Outfit', sans-serif;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3 style="font-size: 1.1rem; font-weight: 600; color: #334155; margin: 0;">Histórico de Movimentações</h3>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button type="button" class="btn-erp" onclick="openMovimentacaoModal('entrada')" style="background-color: #10b981; border-color: #10b981; color: white; height: 36px; padding: 0 1rem; font-size: 0.85rem; display: flex; align-items: center; gap: 0.25rem; font-weight: 600; cursor: pointer; border-radius: 8px;">
+                            <i class="bi bi-plus-circle"></i> Entrada
+                        </button>
+                        <button type="button" class="btn-erp" onclick="openMovimentacaoModal('saida')" style="background-color: #ef4444; border-color: #ef4444; color: white; height: 36px; padding: 0 1rem; font-size: 0.85rem; display: flex; align-items: center; gap: 0.25rem; font-weight: 600; cursor: pointer; border-radius: 8px;">
+                            <i class="bi bi-dash-circle"></i> Saída
+                        </button>
+                    </div>
+                </div>
+
+                {% if movimentacoes %}
+                <div class="erp-table-wrapper" style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+                    <div class="erp-table-scroll" style="max-height: 350px; overflow-y: auto;">
+                        <table class="erp-table" style="font-size: 0.85rem; min-width: 100%;">
+                            <thead>
+                                <tr style="background-color: #f8fafc; position: sticky; top: 0; z-index: 10;">
+                                    <th style="padding: 0.75rem 1rem; text-align: left;">Data Lançamento</th>
+                                    <th style="padding: 0.75rem 1rem; text-align: left;">Tipo</th>
+                                    <th style="padding: 0.75rem 1rem; text-align: left;">Qtd</th>
+                                    <th style="padding: 0.75rem 1rem; text-align: left;">Fornecedor / Destino</th>
+                                    <th style="padding: 0.75rem 1rem; text-align: left;">Detalhes da Nota / Saída</th>
+                                    <th style="padding: 0.75rem 1rem; text-align: left;">Lançado por</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for m in movimentacoes %}
+                                <tr>
+                                    <td style="padding: 0.75rem 1rem;">{{ m.created_at }}</td>
+                                    <td style="padding: 0.75rem 1rem;">
+                                        {% if m.tipo == 'entrada' %}
+                                            <span style="background-color: #d1fae5; color: #065f46; padding: 0.25rem 0.6rem; border-radius: 9999px; font-weight: 600; font-size: 0.75rem;">Entrada</span>
+                                        {% else %}
+                                            <span style="background-color: #fee2e2; color: #991b1b; padding: 0.25rem 0.6rem; border-radius: 9999px; font-weight: 600; font-size: 0.75rem;">Saída</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="padding: 0.75rem 1rem; font-weight: 600;">{{ m.quantidade }}</td>
+                                    <td style="padding: 0.75rem 1rem;">
+                                        {% if m.tipo == 'entrada' %}
+                                            {{ m.fornecedor|default:"-" }}
+                                        {% else %}
+                                            {{ m.destino|default:"-" }}
+                                        {% endif %}
+                                    </td>
+                                    <td style="padding: 0.75rem 1rem; color: #475569; font-size: 0.8rem; line-height: 1.4;">
+                                        {% if m.tipo == 'entrada' %}
+                                            <div><strong>NF:</strong> {{ m.numero_nf }} | <strong>N. Interno:</strong> {{ m.numero_interno }}</div>
+                                            <div><strong>Data NF:</strong> {{ m.data_nf }} | <strong>Dt. Contábil:</strong> {{ m.data_contabil }}</div>
+                                            <div><strong>Valor:</strong> {{ m.valor }}</div>
+                                        {% else %}
+                                            <div><strong>Data Saída:</strong> {{ m.data_saida }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td style="padding: 0.75rem 1rem; color: #64748b;">{{ m.usuario }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% else %}
+                <div style="text-align: center; color: #64748b; padding: 3rem; border: 1px dashed #e2e8f0; border-radius: 12px;">
+                    <i class="bi bi-arrow-left-right" style="font-size: 2rem; display: block; margin-bottom: 0.5rem; color: #94a3b8;"></i>
+                    Nenhuma movimentação registrada ainda para este produto.
+                </div>
+                {% endif %}
+            </div>
             {% endif %}
 
             <!-- Rodapé de Ações -->
@@ -292,6 +366,88 @@
             </footer>
         </form>
     </div>
+
+    <!-- Modal de Lançamento de Movimentação -->
+    {% if not is_new %}
+    <div id="modalMovimentacao" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; justify-content: center; align-items: center; font-family: 'Outfit', sans-serif;">
+        <div style="background: white; border-radius: 16px; width: 100%; max-width: 600px; padding: 1.75rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; max-height: 90vh; overflow-y: auto;">
+            <header style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.75rem; margin-bottom: 1.25rem;">
+                <h3 id="movimentacaoModalTitle" style="font-size: 1.2rem; font-weight: 700; color: #0f172a; margin: 0;">Lançar Movimentação</h3>
+                <button type="button" onclick="closeMovimentacaoModal()" style="background: none; border: none; font-size: 1.25rem; color: #94a3b8; cursor: pointer; line-height: 1;"><i class="bi bi-x-lg"></i></button>
+            </header>
+            
+            <form id="movimentacaoForm" method="POST" action="{% url 'produto_movimentacao_criar' produto.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="tipo" id="mov_tipo">
+
+                <!-- Campo Comum: Quantidade -->
+                <div style="margin-bottom: 1rem;">
+                    <label for="mov_quantidade" style="display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Quantidade <span class="required-star">*</span></label>
+                    <input type="number" name="quantidade" id="mov_quantidade" required min="1" style="width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.9rem; font-family: inherit;">
+                </div>
+
+                <!-- Seção de Entrada (Nota de Entrada) -->
+                <div id="secao_entrada" style="display: none;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <label for="mov_numero_nf" style="display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Nº NF <span class="required-star">*</span></label>
+                            <input type="text" name="numero_nf" id="mov_numero_nf" style="width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.9rem; font-family: inherit;">
+                        </div>
+                        <div>
+                            <label for="mov_fornecedor" style="display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Fornecedor <span class="required-star">*</span></label>
+                            <input type="text" name="fornecedor" id="mov_fornecedor" style="width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.9rem; font-family: inherit;">
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                        <div>
+                            <label for="mov_data_nf" style="display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Data NF <span class="required-star">*</span></label>
+                            <input type="date" name="data_nf" id="mov_data_nf" style="width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.9rem; font-family: inherit;">
+                        </div>
+                        <div>
+                            <label for="mov_data_contabil" style="display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Dt. Contábil <span class="required-star">*</span></label>
+                            <input type="date" name="data_contabil" id="mov_data_contabil" style="width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.9rem; font-family: inherit;">
+                        </div>
+                        <div>
+                            <label for="mov_data_lancamento" style="display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Data Lanç. <span class="required-star">*</span></label>
+                            <input type="date" name="data_lancamento" id="mov_data_lancamento" style="width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.9rem; font-family: inherit;">
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+                        <div>
+                            <label for="mov_valor" style="display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Valor R$ <span class="required-star">*</span></label>
+                            <input type="text" name="valor" id="mov_valor" placeholder="0,00" style="width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.9rem; font-family: inherit;">
+                        </div>
+                        <div>
+                            <label for="mov_numero_interno" style="display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">N. Interno <span class="required-star">*</span></label>
+                            <input type="text" name="numero_interno" id="mov_numero_interno" style="width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.9rem; font-family: inherit;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seção de Saída -->
+                <div id="secao_saida" style="display: none;">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+                        <div>
+                            <label for="mov_data_saida" style="display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Data Saída <span class="required-star">*</span></label>
+                            <input type="date" name="data_saida" id="mov_data_saida" style="width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.9rem; font-family: inherit;">
+                        </div>
+                        <div>
+                            <label for="mov_destino" style="display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.35rem;">Destino <span class="required-star">*</span></label>
+                            <input type="text" name="destino" id="mov_destino" placeholder="Ex: Obra Centro" style="width: 100%; height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.9rem; font-family: inherit;">
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem; justify-content: flex-end; border-top: 1px solid #f1f5f9; padding-top: 1rem; margin-top: 1.25rem;">
+                    <button type="button" class="btn-erp" onclick="closeMovimentacaoModal()" style="background: #fafafa; border-color: #cbd5e1; color: #1e293b; height: 38px; padding: 0 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer;">Cancelar</button>
+                    <button type="submit" class="btn-erp btn-erp-primary" style="height: 38px; padding: 0 1.25rem; border-radius: 8px; font-weight: 600; cursor: pointer;">Confirmar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
 {% endblock %}
 
 {% block extra_js %}
@@ -582,7 +738,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 });
-// Função para alternar abas de detalhes e histórico
+// Função para alternar abas de detalhes, histórico e movimentações
 function switchTab(tabId) {
     document.querySelectorAll('.tab-content-item').forEach(item => {
         item.style.display = 'none';
@@ -591,26 +747,156 @@ function switchTab(tabId) {
 
     const btnDetalhes = document.getElementById('btn-tab-detalhes');
     const btnHistorico = document.getElementById('btn-tab-historico');
+    const btnMovimentacao = document.getElementById('btn-tab-movimentacao');
     const btnExcluir = document.getElementById('btnExcluir');
     const btnSalvar = document.getElementById('btnSalvar');
 
-    if (btnDetalhes && btnHistorico) {
-        if (tabId === 'tab-detalhes') {
-            btnDetalhes.style.color = '#3b82f6';
-            btnDetalhes.style.borderBottom = '2px solid #3b82f6';
-            btnHistorico.style.color = '#64748b';
-            btnHistorico.style.borderBottom = 'none';
-            if (btnExcluir) btnExcluir.style.display = 'inline-flex';
-            if (btnSalvar && isFormChanged) btnSalvar.style.display = 'inline-flex';
-        } else {
-            btnHistorico.style.color = '#3b82f6';
-            btnHistorico.style.borderBottom = '2px solid #3b82f6';
-            btnDetalhes.style.color = '#64748b';
-            btnDetalhes.style.borderBottom = 'none';
-            if (btnExcluir) btnExcluir.style.display = 'none';
-            if (btnSalvar) btnSalvar.style.display = 'none';
+    const btns = [btnDetalhes, btnHistorico, btnMovimentacao];
+    btns.forEach(btn => {
+        if (btn) {
+            btn.style.color = '#64748b';
+            btn.style.borderBottom = 'none';
         }
+    });
+
+    const activeBtn = document.getElementById('btn-' + tabId);
+    if (activeBtn) {
+        activeBtn.style.color = '#3b82f6';
+        activeBtn.style.borderBottom = '2px solid #3b82f6';
+    }
+
+    if (tabId === 'tab-detalhes') {
+        if (btnExcluir) btnExcluir.style.display = 'inline-flex';
+        if (btnSalvar && isFormChanged) btnSalvar.style.display = 'inline-flex';
+    } else {
+        if (btnExcluir) btnExcluir.style.display = 'none';
+        if (btnSalvar) btnSalvar.style.display = 'none';
     }
 }
+
+// Funções de Modal de Movimentação
+function openMovimentacaoModal(tipo) {
+    const modal = document.getElementById('modalMovimentacao');
+    const title = document.getElementById('movimentacaoModalTitle');
+    const inputTipo = document.getElementById('mov_tipo');
+    const secaoEntrada = document.getElementById('secao_entrada');
+    const secaoSaida = document.getElementById('secao_saida');
+
+    // Reset fields
+    document.getElementById('movimentacaoForm').reset();
+
+    // Default dates to today
+    const today = new Date().toISOString().split('T')[0];
+    const elDataNf = document.getElementById('mov_data_nf');
+    const elDataContabil = document.getElementById('mov_data_contabil');
+    const elDataLancamento = document.getElementById('mov_data_lancamento');
+    const elDataSaida = document.getElementById('mov_data_saida');
+
+    if (elDataNf) elDataNf.value = today;
+    if (elDataContabil) elDataContabil.value = today;
+    if (elDataLancamento) elDataLancamento.value = today;
+    if (elDataSaida) elDataSaida.value = today;
+
+    inputTipo.value = tipo;
+    modal.style.display = 'flex';
+
+    if (tipo === 'entrada') {
+        title.textContent = 'Lançar Nota de Entrada';
+        secaoEntrada.style.display = 'block';
+        secaoSaida.style.display = 'none';
+        
+        // Make entry fields required
+        document.getElementById('mov_numero_nf').required = true;
+        document.getElementById('mov_fornecedor').required = true;
+        document.getElementById('mov_data_nf').required = true;
+        document.getElementById('mov_data_contabil').required = true;
+        document.getElementById('mov_data_lancamento').required = true;
+        document.getElementById('mov_valor').required = true;
+        document.getElementById('mov_numero_interno').required = true;
+        
+        // Remove exit fields required
+        document.getElementById('mov_data_saida').required = false;
+        document.getElementById('mov_destino').required = false;
+    } else {
+        title.textContent = 'Lançar Saída';
+        secaoEntrada.style.display = 'none';
+        secaoSaida.style.display = 'block';
+
+        // Make exit fields required
+        document.getElementById('mov_data_saida').required = true;
+        document.getElementById('mov_destino').required = true;
+
+        // Remove entry fields required
+        document.getElementById('mov_numero_nf').required = false;
+        document.getElementById('mov_fornecedor').required = false;
+        document.getElementById('mov_data_nf').required = false;
+        document.getElementById('mov_data_contabil').required = false;
+        document.getElementById('mov_data_lancamento').required = false;
+        document.getElementById('mov_valor').required = false;
+        document.getElementById('mov_numero_interno').required = false;
+    }
+}
+
+function closeMovimentacaoModal() {
+    document.getElementById('modalMovimentacao').style.display = 'none';
+}
+
+// Máscara monetária para o campo Valor no Modal
+document.addEventListener('DOMContentLoaded', function() {
+    const inputValor = document.getElementById('mov_valor');
+    if (inputValor) {
+        inputValor.addEventListener('blur', function() {
+            if (this.value) {
+                const val = parseFloat(this.value.toString().replace(/\./g, '').replace(',', '.').replace('R$', '').trim()) || 0;
+                this.value = val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+        });
+        inputValor.addEventListener('focus', function() {
+            if (this.value) {
+                const val = parseFloat(this.value.toString().replace(/\./g, '').replace(',', '.').replace('R$', '').trim()) || 0;
+                this.value = val > 0 ? val.toString().replace('.', ',') : '';
+            }
+        });
+    }
+
+    // Submit de movimentação via AJAX
+    const movForm = document.getElementById('movimentacaoForm');
+    if (movForm) {
+        movForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(movForm);
+            
+            // Format money value
+            if (document.getElementById('mov_tipo').value === 'entrada') {
+                const rawValor = document.getElementById('mov_valor').value;
+                const parsedValor = parseFloat(rawValor.toString().replace(/\./g, '').replace(',', '.').replace('R$', '').trim()) || 0;
+                formData.set('valor', parsedValor.toFixed(2));
+            }
+
+            fetch(movForm.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    closeMovimentacaoModal();
+                    alert(data.message);
+                    window.location.reload();
+                } else {
+                    alert(data.message || 'Erro ao registrar movimentação.');
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                alert('Erro de conexão ao salvar movimentação.');
+            });
+        });
+    }
+});
 </script>
 {% endblock %}
