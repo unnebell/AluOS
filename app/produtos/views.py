@@ -4,7 +4,7 @@ from django.db.models import Q, Sum
 from django.http import JsonResponse
 from django.db import transaction
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from .models import Produto, PedidoCompra
+from .models import Produto, PedidoCompra, Movimentacao
 
 def clean_float(val):
     if not val:
@@ -254,12 +254,98 @@ def produto_detalhe(request, pk):
         'timestamp': localtime(h.timestamp).strftime('%d/%m/%Y %H:%M')
     } for h in historico_lista]
 
+    movimentacoes_lista = produto.movimentacoes.all().select_related('criado_por').order_by('-created_at')
+    movimentacoes_data = [{
+        'tipo': m.tipo,
+        'tipo_display': m.get_tipo_display(),
+        'quantidade': m.quantidade,
+        'usuario': m.criado_por.username if m.criado_por else 'Sistema',
+        'created_at': localtime(m.created_at).strftime('%d/%m/%Y %H:%M'),
+        # Entrada
+        'numero_nf': m.numero_nf or '-',
+        'fornecedor': m.fornecedor or '-',
+        'data_nf': m.data_nf.strftime('%d/%m/%Y') if m.data_nf else '-',
+        'data_contabil': m.data_contabil.strftime('%d/%m/%Y') if m.data_contabil else '-',
+        'data_lancamento': m.data_lancamento.strftime('%d/%m/%Y') if m.data_lancamento else '-',
+        'valor': f"R$ {m.valor:.2f}".replace('.', ',') if m.valor is not None else '-',
+        'numero_interno': m.numero_interno or '-',
+        # Saída
+        'data_saida': m.data_saida.strftime('%d/%m/%Y') if m.data_saida else '-',
+        'destino': m.destino or '-',
+    } for m in movimentacoes_lista]
+
     context = {
         'is_new': False,
         'produto': produto,
-        'historico': historico_data
+        'historico': historico_data,
+        'movimentacoes': movimentacoes_data
     }
     return render(request, 'produtos/produto_detalhe.html', context)
+
+
+@login_required(login_url='auth')
+def produto_movimentacao_criar(request, pk):
+    if request.method == 'POST':
+        if not request.user.has_perm('produtos.pode_editar_produto'):
+            return JsonResponse({'success': False, 'message': 'Você não tem permissão para registrar movimentações.'}, status=403)
+
+        produto = get_object_or_404(Produto, pk=pk)
+        tipo = request.POST.get('tipo', '').strip()
+        quantidade_str = request.POST.get('quantidade', '0').strip()
+        quantidade = clean_int(quantidade_str)
+
+        if quantidade <= 0:
+            return JsonResponse({'success': False, 'message': 'A quantidade deve ser maior que zero.'})
+
+        mov = Movimentacao(
+            produto=produto,
+            tipo=tipo,
+            quantidade=quantidade,
+            criado_por=request.user
+        )
+
+        from django.utils.dateparse import parse_date
+        
+        if tipo == 'entrada':
+            mov.numero_nf = request.POST.get('numero_nf', '').strip() or None
+            mov.fornecedor = request.POST.get('fornecedor', '').strip() or None
+            
+            data_nf_str = request.POST.get('data_nf', '').strip()
+            if data_nf_str:
+                mov.data_nf = parse_date(data_nf_str)
+                
+            data_contabil_str = request.POST.get('data_contabil', '').strip()
+            if data_contabil_str:
+                mov.data_contabil = parse_date(data_contabil_str)
+                
+            data_lancamento_str = request.POST.get('data_lancamento', '').strip()
+            if data_lancamento_str:
+                mov.data_lancamento = parse_date(data_lancamento_str)
+                
+            valor_str = request.POST.get('valor', '').strip()
+            if valor_str:
+                mov.valor = clean_float(valor_str)
+                
+            mov.numero_interno = request.POST.get('numero_interno', '').strip() or None
+
+        elif tipo == 'saida':
+            data_saida_str = request.POST.get('data_saida', '').strip()
+            if data_saida_str:
+                mov.data_saida = parse_date(data_saida_str)
+            else:
+                from django.utils.timezone import localdate
+                mov.data_saida = localdate()
+            mov.destino = request.POST.get('destino', '').strip() or None
+
+        try:
+            with transaction.atomic():
+                mov.save()
+            return JsonResponse({'success': True, 'message': 'Movimentação lançada com sucesso!'})
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'Erro ao salvar: {str(e)}'})
+
+    return JsonResponse({'success': False, 'message': 'Método não permitido.'}, status=405)
+
 
 @login_required(login_url='auth')
 @permission_required('produtos.pode_excluir_produto', raise_exception=True)
