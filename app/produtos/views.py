@@ -206,14 +206,12 @@ def produto_detalhe(request, pk):
         descricao = request.POST.get('descricao', '').strip()
         acabamento = request.POST.get('acabamento', '').strip()
         unidade = request.POST.get('unidade', '').strip()
-        quantidade_str = request.POST.get('quantidade', '0').strip()
         preco_custo_str = request.POST.get('preco_custo', '0').strip()
         preco_venda_str = request.POST.get('preco_venda', '0').strip()
 
         if not fabricante or not descricao or not acabamento or not unidade:
             return JsonResponse({'success': False, 'message': 'Preencha todos os campos obrigatórios (*)'})
 
-        quantidade = clean_int(quantidade_str)
         preco_custo = clean_float(preco_custo_str)
         preco_venda = clean_float(preco_venda_str)
 
@@ -225,7 +223,6 @@ def produto_detalhe(request, pk):
         produto.acabamento = acabamento
         produto.tamanho = request.POST.get('tamanho', '').strip() or None
         produto.unidade = unidade
-        produto.quantidade = quantidade
         produto.preco_custo = preco_custo
         produto.preco_venda = preco_venda
         produto.formula_venda = request.POST.get('formula_venda', 'custo * 2 * 1.25').strip()

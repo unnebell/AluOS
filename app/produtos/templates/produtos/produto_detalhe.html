@@ -208,7 +208,7 @@
                     <!-- Linha 4: Quantidade, Preços e Calculadora Integrada -->
                     <div class="form-field col-2">
                         <label for="prod_quantidade">Qtd <span class="required-star">*</span></label>
-                        <input type="number" name="quantidade" id="prod_quantidade" value="{{ produto.quantidade|default:'0' }}" required min="0">
+                        <input type="number" name="quantidade" id="prod_quantidade" value="{{ produto.quantidade|default:'0' }}" required min="0" {% if not is_new %}readonly style="background-color: #f1f5f9; cursor: not-allowed;"{% endif %}>
                     </div>
                     <div class="form-field col-2">
                         <label for="prod_preco_custo">Preço Custo <span class="required-star">*</span></label>
