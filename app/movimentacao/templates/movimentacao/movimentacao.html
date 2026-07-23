@@ -1,19 +1,1560 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Movimentação - AluOS{% endblock %}
+{% block title %}Movimentação de Estoque - AluOS{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'core/css/style-dashboard.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'produtos/css/style-produtos.css' %}">
+    <link rel="stylesheet" href="{% static 'movimentacao/css/style-movimentacao.css' %}">
+    <style>
+        /* Expandir largura útil da página nesta tela */
+        .main-content {
+            max-width: 100% !important;
+        }
+        /* Estilos do Custom Dropdown idênticos aos da tela de Produtos */
+        .custom-dropdown {
+            position: relative;
+            display: inline-block;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+            height: 38px;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        .dropdown-trigger {
+            padding: 0.55rem 2.2rem 0.55rem 0.85rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background-color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 100%;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2364748b' class='bi bi-chevron-down' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 10px;
+        }
+        .dropdown-trigger:hover {
+            border-color: #94a3b8;
+            background-color: #f8fafc;
+        }
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            min-width: 100%;
+            width: max-content;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            z-index: 1000;
+            max-height: 250px;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        .dropdown-item {
+            padding: 0.55rem 1rem;
+            transition: background-color 0.15s;
+            font-weight: 500;
+            color: #1e293b;
+            white-space: nowrap;
+        }
+        .dropdown-item:hover {
+            background-color: #f1f5f9;
+        }
+        .dropdown-item.selected {
+            background-color: #e2e8f0;
+            font-weight: 600;
+        }
+
+        /* Estilo da Tabela de Itens para Saída */
+        .saida-items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+        }
+        .saida-items-table th {
+            background-color: #f8fafc;
+            border-bottom: 2px solid var(--border-color);
+            padding: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            text-align: left;
+        }
+        .saida-items-table td {
+            padding: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        /* Ocultar elementos de impressão na tela */
+        #printable-nota-entrega {
+            display: none;
+        }
+
+        /* Estilos de Impressão */
+        @media print {
+            /* Ocultar elementos desnecessários */
+            .sidebar, nav, header, footer, .produtos-header-section, .tab-container, .tab-content, #toastContainer, button, form {
+                display: none !important;
+            }
+            
+            /* Garantir que a main-content e o body estejam visíveis e ocupem a tela cheia */
+            body, html {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+            }
+
+            .main-content {
+                display: block !important;
+                position: absolute !important;
+                top: 0 !important;
+                left: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+                box-shadow: none !important;
+                background-color: #ffffff !important;
+            }
+
+            /* Mostrar a Nota de Entrega */
+            #printable-nota-entrega {
+                display: flex !important;
+                visibility: visible !important;
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+                background-color: #ffffff !important;
+                padding: 4px !important;
+                box-sizing: border-box !important;
+                gap: 4% !important;
+            }
+
+            #printable-nota-entrega * {
+                visibility: visible !important;
+            }
+
+            @page {
+                size: A4 landscape;
+                margin: 4mm !important;
+            }
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
-    <!-- Seção de Movimentação -->
-    <section class="chart-card">
-        <h2 class="chart-title">Movimentação</h2>
-        <p class="chart-description">Controle de entrada, saída e transferências financeiras ou de materiais.</p>
-        <div class="chart-placeholder">
-            Módulo de Movimentação em desenvolvimento...
+    <!-- Cabeçalho Principal -->
+    <div class="produtos-header-section" style="margin-bottom: 1.5rem;">
+        <div class="header-row-1">
+            <div class="header-left">
+                <h1 class="produtos-page-title">Movimentação de Estoque</h1>
+                <p class="produtos-page-subtitle">Controle de entrada via Nota Fiscal, saídas de materiais e histórico.</p>
+            </div>
+            <a href="{% url 'dashboard' %}" class="btn-erp">
+                <i class="bi bi-arrow-left"></i> Voltar
+            </a>
         </div>
-    </section>
+    </div>
+
+    <!-- Navegação por Abas (Tabs) -->
+    <div class="tab-container">
+        <button class="tab-btn active" data-tab="tab-historico">
+            <i class="bi bi-clock-history"></i> Histórico de Movimentações
+        </button>
+        <button class="tab-btn" data-tab="tab-entrada">
+            <i class="bi bi-file-earmark-arrow-up"></i> Entrada de Material (Nota Fiscal)
+        </button>
+        <button class="tab-btn" data-tab="tab-saida">
+            <i class="bi bi-file-earmark-arrow-down"></i> Registrar Saída (Nota de Entrega)
+        </button>
+    </div>
+
+    <!-- ABA 1: HISTÓRICO DE MOVIMENTAÇÕES -->
+    <div id="tab-historico" class="tab-content active">
+        <!-- Filtros do Histórico -->
+        <div class="filter-panel">
+            <div class="filter-group">
+                <a href="?filtro_tempo=hoje" class="btn-filter {% if filtro_tempo == 'hoje' %}active{% endif %}">Hoje</a>
+                <a href="?filtro_tempo=semana" class="btn-filter {% if filtro_tempo == 'semana' %}active{% endif %}">Esta Semana</a>
+                <a href="?filtro_tempo=mes_atual" class="btn-filter {% if filtro_tempo == 'mes_atual' or not filtro_tempo %}active{% endif %}">Mês Atual</a>
+                <a href="?filtro_tempo=mes_anterior" class="btn-filter {% if filtro_tempo == 'mes_anterior' %}active{% endif %}">Mês Anterior</a>
+                <a href="?filtro_tempo=todos" class="btn-filter {% if filtro_tempo == 'todos' %}active{% endif %}">Todo o Período</a>
+            </div>
+
+            <!-- Filtro Customizado por Mês/Ano (Usando modelo Custom Dropdown) -->
+            <form method="GET" class="filter-group custom-date-inputs" style="align-items: center;">
+                <input type="hidden" name="filtro_tempo" value="custom">
+                <label class="nf-meta-label" style="margin-right: 0.25rem;">Ou buscar por período:</label>
+                
+                <!-- Custom Dropdown Mês -->
+                <div class="custom-dropdown" id="dropdown-mes" style="min-width: 130px; z-index: 100;">
+                    <input type="hidden" name="mes" id="input-mes" value="{{ selected_mes }}">
+                    <div class="dropdown-trigger">
+                        <span id="trigger-mes-label">Julho</span>
+                    </div>
+                    <div class="dropdown-menu">
+                        <div class="dropdown-item" data-value="1">Janeiro</div>
+                        <div class="dropdown-item" data-value="2">Fevereiro</div>
+                        <div class="dropdown-item" data-value="3">Março</div>
+                        <div class="dropdown-item" data-value="4">Abril</div>
+                        <div class="dropdown-item" data-value="5">Maio</div>
+                        <div class="dropdown-item" data-value="6">Junho</div>
+                        <div class="dropdown-item" data-value="7">Julho</div>
+                        <div class="dropdown-item" data-value="8">Agosto</div>
+                        <div class="dropdown-item" data-value="9">Setembro</div>
+                        <div class="dropdown-item" data-value="10">Outubro</div>
+                        <div class="dropdown-item" data-value="11">Novembro</div>
+                        <div class="dropdown-item" data-value="12">Dezembro</div>
+                    </div>
+                </div>
+
+                <!-- Custom Dropdown Ano -->
+                <div class="custom-dropdown" id="dropdown-ano" style="min-width: 100px; z-index: 100;">
+                    <input type="hidden" name="ano" id="input-ano" value="{{ selected_ano }}">
+                    <div class="dropdown-trigger">
+                        <span id="trigger-ano-label">2026</span>
+                    </div>
+                    <div class="dropdown-menu">
+                        <div class="dropdown-item" data-value="2025">2025</div>
+                        <div class="dropdown-item" data-value="2026">2026</div>
+                        <div class="dropdown-item" data-value="2027">2027</div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-erp btn-erp-primary" style="height: 38px;">Filtrar</button>
+            </form>
+        </div>
+
+        <!-- Tabela do Histórico em Estilo ERP -->
+        <div class="erp-table-wrapper">
+            <div class="erp-table-scroll">
+                {% if historico %}
+                    <table class="erp-table">
+                        <thead>
+                            <tr>
+                                <th>Data / Hora</th>
+                                <th>Tipo</th>
+                                <th>Produto</th>
+                                <th>Quantidade</th>
+                                <th>Detalhes / Destino</th>
+                                <th>Usuário</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for mov in historico %}
+                                <tr>
+                                    <td style="font-weight: 600;">{{ mov.created_at|date:"d/m/Y H:i" }}</td>
+                                    <td>
+                                        {% if mov.tipo == 'entrada' %}
+                                            <span class="badge-type entrada"><i class="bi bi-arrow-down-left-circle"></i> Entrada</span>
+                                        {% else %}
+                                            <span class="badge-type saida"><i class="bi bi-arrow-up-right-circle"></i> Saída</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 700; color: #0f172a;">{{ mov.produto.descricao }}</div>
+                                        <div style="font-size: 0.75rem; color: var(--text-muted);">Cod: {{ mov.produto.id_fabricante|default:"-" }}</div>
+                                    </td>
+                                    <td style="font-weight: 700; color: {% if mov.tipo == 'entrada' %}#10b981{% else %}#ef4444{% endif %};">
+                                        {% if mov.tipo == 'entrada' %}+ {% else %}- {% endif %}{{ mov.quantidade }} {{ mov.produto.unidade }}
+                                    </td>
+                                    <td>
+                                        {% if mov.tipo == 'entrada' %}
+                                            <div style="font-weight: 600; color: #0f172a;">NF: {{ mov.numero_nf }}</div>
+                                            <div style="font-size: 0.75rem; color: var(--text-muted);">Fornecedor: {{ mov.fornecedor|default:"-" }}</div>
+                                        {% else %}
+                                            <div style="font-weight: 600; color: #0f172a; white-space: normal;">{{ mov.destino }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td style="font-weight: 500; color: var(--text-muted);">{{ mov.criado_por.username|default:"Sistema" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <div style="padding: 4rem 2rem; text-align: center; color: var(--text-muted); font-weight: 600;">
+                        <i class="bi bi-folder-x" style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem;"></i>
+                        Nenhuma movimentação registrada no período selecionado.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA 2: ENTRADA DE MATERIAL (NF) -->
+    <div id="tab-entrada" class="tab-content">
+        <div class="input-nf-section">
+            <!-- Importar XML -->
+            <div class="nf-card">
+                <h3 class="nf-card-title"><i class="bi bi-filetype-xml"></i> Importar XML da NF-e</h3>
+                <p class="nf-card-subtitle">Arraste ou selecione o arquivo .xml da nota fiscal recebida.</p>
+                <div class="xml-dropzone" id="dropzone">
+                    <i class="bi bi-cloud-arrow-up"></i>
+                    <span class="xml-dropzone-text">Clique para selecionar ou arraste o arquivo</span>
+                    <span class="xml-dropzone-subtext">Apenas arquivos XML de NF-e</span>
+                    <input type="file" id="xml-input-file" accept=".xml" style="display: none;">
+                </div>
+            </div>
+
+            <!-- Busca/Leitura Manual -->
+            <div class="nf-card">
+                <h3 class="nf-card-title"><i class="bi bi-qr-code-scan"></i> Leitura de Chave de Acesso / NF</h3>
+                <p class="nf-card-subtitle">Digite a chave de 44 dígitos da nota, número ou escaneie o código de barras.</p>
+                <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.75rem;">
+                    <div class="scan-group">
+                        <input type="text" id="scan-identificador" class="scan-input" placeholder="Digite o número da NF ou Chave de Acesso..." style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.75rem; font-family: 'Outfit'; font-size: 0.875rem;">
+                        <button type="button" id="btn-scan-submit" class="btn-erp btn-erp-primary">
+                            <i class="bi bi-search"></i> Carregar
+                        </button>
+                    </div>
+                    <span style="font-size: 0.75rem; color: var(--text-muted); line-height: 1.3;">
+                        Nota: Para busca por número/chave, o arquivo XML correspondente já deve estar na pasta <code>media/nfe_xml/</code> do servidor.
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detalhes da Nota Carregada -->
+        <div id="nf-details" class="nf-details-wrapper" style="display: none;">
+            <div class="nf-details-header">
+                <div class="nf-details-title-group">
+                    <div class="nf-details-number" id="lbl-nf-number">Nota Fiscal Nº 000.000.000</div>
+                    <div class="nf-details-supplier" id="lbl-nf-supplier">Fornecedor: -</div>
+                </div>
+                <div style="text-align: right;">
+                    <div class="nf-meta-label">Valor Total da Nota</div>
+                    <div class="nf-details-number" id="lbl-nf-total" style="color: var(--primary-color);">R$ 0,00</div>
+                </div>
+            </div>
+
+            <!-- Grid de Informações Meta da NF -->
+            <div class="nf-meta-grid">
+                <div class="nf-meta-item">
+                    <span class="nf-meta-label">Data de Emissão</span>
+                    <span class="nf-meta-value" id="lbl-nf-date">-</span>
+                </div>
+                <div class="nf-meta-item">
+                    <span class="nf-meta-label">CNPJ Fornecedor</span>
+                    <span class="nf-meta-value" id="lbl-nf-cnpj">-</span>
+                </div>
+                <div class="nf-meta-item" style="grid-column: span 2;">
+                    <span class="nf-meta-label">Chave de Acesso</span>
+                    <span class="nf-meta-value" id="lbl-nf-chave" style="font-family: monospace; font-size: 0.8rem; word-break: break-all;">-</span>
+                </div>
+            </div>
+
+            <!-- Alerta para produtos não cadastrados -->
+            <div class="unregistered-alert-banner" id="unregistered-alert" style="display: none;">
+                <i class="bi bi-exclamation-triangle-fill" style="font-size: 1.1rem; color: #b45309;"></i>
+                <div>
+                    Existem produtos nesta nota fiscal que não constam no cadastro do ERP. 
+                    Utilize o botão de cadastro rápido abaixo para registrá-los instantaneamente antes de efetivar a entrada.
+                </div>
+            </div>
+
+            <!-- Tabela de Itens da NF no estilo ERP -->
+            <div class="erp-table-wrapper" style="margin-bottom: 1.5rem;">
+                <div class="erp-table-scroll">
+                    <table class="erp-table">
+                        <thead>
+                            <tr>
+                                <th>Cód. Fabricante</th>
+                                <th>Descrição do Produto</th>
+                                <th>Und</th>
+                                <th>Qtd NF</th>
+                                <th>Preço Custo (XML)</th>
+                                <th>Status no ERP</th>
+                                <th style="text-align: center; padding-right: 1.25rem;">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="nf-items-body">
+                            <!-- Inserido dinamicamente via Javascript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Rodapé de Ações da NF -->
+            <div class="actions-footer">
+                <button type="button" class="btn-erp" id="btn-cancelar-entrada">Cancelar</button>
+                <button type="button" class="btn-erp btn-erp-primary" id="btn-confirmar-entrada">
+                    <i class="bi bi-check-circle"></i> Efetivar Entrada no Estoque
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA 3: REGISTRAR SAÍDA (Múltiplos Itens e Nota de Entrega) -->
+    <div id="tab-saida" class="tab-content">
+        <div class="saida-form-container" style="padding: 1.25rem; max-width: 100%; margin: 0 0 250px 0;">
+            <h3 class="saida-form-title" style="margin-bottom: 0.25rem;">Registrar Saída (Nota de Entrega)</h3>
+            <p class="saida-form-subtitle" style="margin-bottom: 1rem;">Registre a saída de múltiplos produtos do estoque ou insira serviços para gerar a Nota de Entrega.</p>
+
+            <form id="form-saida-material" method="POST">
+                {% csrf_token %}
+                
+                <!-- Dados do Cabeçalho da Nota de Entrega -->
+                <div class="form-grid" style="row-gap: 0.75rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                    <div class="form-field col-6">
+                        <label for="saida-sr-a">SR(A) *</label>
+                        <input type="text" name="sr_a" id="saida-sr-a" placeholder="Nome do Cliente / Destinatário" required style="height: 38px;">
+                    </div>
+                    <div class="form-field col-6">
+                        <label for="saida-obra">OBRA *</label>
+                        <input type="text" name="obra" id="saida-obra" placeholder="Nome ou identificador da Obra" required style="height: 38px;">
+                    </div>
+                    <div class="form-field col-8">
+                        <label for="saida-endereco">ENDEREÇO</label>
+                        <input type="text" name="endereco" id="saida-endereco" placeholder="Endereço da entrega/obra" style="height: 38px;">
+                    </div>
+                    <div class="form-field col-4">
+                        <label for="saida-data">Data da Saída</label>
+                        <input type="date" name="data_saida" id="saida-data" style="height: 38px;" required>
+                    </div>
+                </div>
+
+                <!-- Tabela Interativa de Itens (Até 25) -->
+                <h4 style="font-family: 'Outfit'; font-weight: 700; font-size: 1rem; margin-bottom: 0.5rem; color: var(--text-main);">Itens da Nota de Entrega (Máximo 25)</h4>
+                
+                <div style="border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 1rem; overflow: visible;">
+                    <table class="saida-items-table" style="margin: 0; overflow: visible;">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px; text-align: center;">ORD</th>
+                                <th style="width: 180px;">Tipo de Item</th>
+                                <th>Produto / Descrição</th>
+                                <th style="width: 90px; text-align: center;">Und</th>
+                                <th style="width: 100px; text-align: center;">Qtd</th>
+                                <th style="width: 60px; text-align: center;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="saida-itens-body">
+                            <!-- Gerado via Javascript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <button type="button" class="btn-erp" id="btn-add-item-saida">
+                        <i class="bi bi-plus-lg"></i> Adicionar Item (Linha)
+                    </button>
+                    <span id="itens-count-label" style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted);">Itens: 0 / 25</span>
+                </div>
+
+                <!-- Ações do Formulário -->
+                <div class="modal-footer" style="margin-top: 0.75rem; padding-top: 0.75rem;">
+                    <button type="button" class="btn-erp" id="btn-limpar-saida">Limpar Tudo</button>
+                    <button type="submit" class="btn-erp btn-erp-primary">
+                        <i class="bi bi-printer"></i> Efetivar e Imprimir Nota
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- DOCUMENTO DE IMPRESSÃO (NOTA DE ENTREGA) - Oculto na tela, visível no Print -->
+    <div id="printable-nota-entrega">
+        <!-- VIA 1 (Esquerda) -->
+        <div class="print-via" style="width: 48%; border: 0.7px solid #000000; padding: 10px; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; font-size: 12px; line-height: 1.25; color: #000000; background-color: #ffffff; box-sizing: border-box; height: 100%;">
+            <!-- Cabeçalho -->
+            <div style="display: flex; align-items: center; margin-bottom: 6px; border-bottom: 0.7px solid #000000; padding-bottom: 4px;">
+                <!-- Logo Ebbel -->
+                <img src="{% static 'movimentacao/logo.png' %}" alt="Logo EBBEL" style="height: 40px; width: auto; margin-right: 8px; flex-shrink: 0; display: block;">
+                <!-- Dados Ebbel -->
+                <div style="flex-grow: 1;">
+                    <div style="font-weight: 700; font-size: 13px; letter-spacing: -0.2px;">ESQUADRIAS E BOX BELEM LTDA</div>
+                    <div style="font-size: 8.5px; font-weight: 500; color: #222222; line-height: 1.1;">CNPJ: 05.573.738/0001-81</div>
+                    <div style="font-size: 8px; font-weight: 500; color: #222222; line-height: 1.1;">ROD: BR 316 - AL. MOÇA BONITA, 14 - GUANABARA - ANANINDEUA - PARÁ</div>
+                    <div style="font-size: 8px; font-weight: 500; color: #222222; line-height: 1.1;">EMAIL: ebbel@uol.com.br | FONE: (91) 3235-5313 / 3235-5225</div>
+                </div>
+                <!-- Título -->
+                <div style="text-align: right; font-weight: 700; font-size: 13px; text-decoration: underline; flex-shrink: 0; margin-left: 8px; letter-spacing: -0.3px;">
+                    NOTA DE ENTREGA
+                </div>
+            </div>
+
+            <!-- Meta Dados Nota -->
+            <div style="border-bottom: 0.7px solid #000000; padding-bottom: 4px; margin-bottom: 5px;">
+                <div style="display: flex; margin-bottom: 2px;">
+                    <span style="font-weight: 700; width: 55px;">SR(A):</span>
+                    <span id="print-v1-sra" style="border-bottom: 0.7px solid #000000; flex-grow: 1; font-weight: 600;"></span>
+                </div>
+                <div style="display: flex; margin-bottom: 2px;">
+                    <span style="font-weight: 700; width: 55px;">OBRA:</span>
+                    <span id="print-v1-obra" style="border-bottom: 0.7px solid #000000; flex-grow: 1; font-weight: 600;"></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; flex-grow: 1; margin-right: 15px;">
+                        <span style="font-weight: 700; width: 55px;">END.:</span>
+                        <span id="print-v1-end" style="border-bottom: 0.7px solid #000000; flex-grow: 1; font-weight: 600;"></span>
+                    </div>
+                    <div style="display: flex; width: 140px;">
+                        <span style="font-weight: 700; width: 45px;">DATA:</span>
+                        <span id="print-v1-data" style="border-bottom: 0.7px solid #000000; flex-grow: 1; font-weight: 600;"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabela de Itens (Preenche exatamente 25 linhas) -->
+            <div style="flex-grow: 1;">
+                <table style="width: 100%; border-collapse: collapse; border: 0.7px solid #000000; text-align: left; font-size: 12px; font-family: 'Inter', sans-serif;">
+                    <thead>
+                        <tr style="background-color: #ffffff;">
+                            <th style="border: 0.7px solid #000000; width: 35px; text-align: center; padding: 2px; font-weight: 700;">ORD</th>
+                            <th style="border: 0.7px solid #000000; width: 40px; text-align: center; padding: 2px; font-weight: 700;">QTD</th>
+                            <th style="border: 0.7px solid #000000; width: 40px; text-align: center; padding: 2px; font-weight: 700;">UND</th>
+                            <th style="border: 0.7px solid #000000; padding: 2px; font-weight: 700; text-align: center;">DESCRIÇÃO</th>
+                        </tr>
+                    </thead>
+                    <tbody id="print-v1-table-body">
+                        <!-- Gerado por JS, sempre 25 linhas -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Rodapé Assinatura -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; padding-top: 4px;">
+                <div style="display: flex; flex-direction: column; width: 25%;">
+                    <div style="border-bottom: 0.5px solid #000000; height: 10px; width: 100%;"></div>
+                    <div style="text-align: center; font-weight: 700; font-size: 9.5px; margin-top: 2px;">DATA</div>
+                </div>
+                <div style="display: flex; flex-direction: column; width: 35%;">
+                    <div style="border-bottom: 0.5px solid #000000; height: 10px; width: 100%;"></div>
+                    <div style="text-align: center; font-weight: 700; font-size: 9.5px; margin-top: 2px;">ALMOXARIFADO</div>
+                </div>
+                <div style="display: flex; flex-direction: column; width: 35%;">
+                    <div style="border-bottom: 0.5px solid #000000; height: 10px; width: 100%;"></div>
+                    <div style="text-align: center; font-weight: 700; font-size: 9.5px; margin-top: 2px;">RECEBIDO</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIA 2 (Direita) -->
+        <div class="print-via" style="width: 48%; border: 0.7px solid #000000; padding: 10px; display: flex; flex-direction: column; font-family: 'Inter', sans-serif; font-size: 12px; line-height: 1.25; color: #000000; background-color: #ffffff; box-sizing: border-box; height: 100%;">
+            <!-- Cabeçalho -->
+            <div style="display: flex; align-items: center; margin-bottom: 6px; border-bottom: 0.7px solid #000000; padding-bottom: 4px;">
+                <!-- Logo Ebbel -->
+                <img src="{% static 'movimentacao/logo.png' %}" alt="Logo EBBEL" style="height: 40px; width: auto; margin-right: 8px; flex-shrink: 0; display: block;">
+                <!-- Dados Ebbel -->
+                <div style="flex-grow: 1;">
+                    <div style="font-weight: 700; font-size: 13px; letter-spacing: -0.2px;">ESQUADRIAS E BOX BELEM LTDA</div>
+                    <div style="font-size: 8.5px; font-weight: 500; color: #222222; line-height: 1.1;">CNPJ: 05.573.738/0001-81</div>
+                    <div style="font-size: 8px; font-weight: 500; color: #222222; line-height: 1.1;">ROD: BR 316 - AL. MOÇA BONITA, 14 - GUANABARA - ANANINDEUA - PARÁ</div>
+                    <div style="font-size: 8px; font-weight: 500; color: #222222; line-height: 1.1;">EMAIL: ebbel@uol.com.br | FONE: (91) 3235-5313 / 3235-5225</div>
+                </div>
+                <!-- Título -->
+                <div style="text-align: right; font-weight: 700; font-size: 13px; text-decoration: underline; flex-shrink: 0; margin-left: 8px; letter-spacing: -0.3px;">
+                    NOTA DE ENTREGA
+                </div>
+            </div>
+
+            <!-- Meta Dados Nota -->
+            <div style="border-bottom: 0.7px solid #000000; padding-bottom: 4px; margin-bottom: 5px;">
+                <div style="display: flex; margin-bottom: 2px;">
+                    <span style="font-weight: 700; width: 55px;">SR(A):</span>
+                    <span id="print-v2-sra" style="border-bottom: 0.7px solid #000000; flex-grow: 1; font-weight: 600;"></span>
+                </div>
+                <div style="display: flex; margin-bottom: 2px;">
+                    <span style="font-weight: 700; width: 55px;">OBRA:</span>
+                    <span id="print-v2-obra" style="border-bottom: 0.7px solid #000000; flex-grow: 1; font-weight: 600;"></span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; flex-grow: 1; margin-right: 15px;">
+                        <span style="font-weight: 700; width: 55px;">END.:</span>
+                        <span id="print-v2-end" style="border-bottom: 0.7px solid #000000; flex-grow: 1; font-weight: 600;"></span>
+                    </div>
+                    <div style="display: flex; width: 140px;">
+                        <span style="font-weight: 700; width: 45px;">DATA:</span>
+                        <span id="print-v2-data" style="border-bottom: 0.7px solid #000000; flex-grow: 1; font-weight: 600;"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabela de Itens (Preenche exatamente 25 linhas) -->
+            <div style="flex-grow: 1;">
+                <table style="width: 100%; border-collapse: collapse; border: 0.7px solid #000000; text-align: left; font-size: 12px; font-family: 'Inter', sans-serif;">
+                    <thead>
+                        <tr style="background-color: #ffffff;">
+                            <th style="border: 0.7px solid #000000; width: 35px; text-align: center; padding: 2px; font-weight: 700;">ORD</th>
+                            <th style="border: 0.7px solid #000000; width: 40px; text-align: center; padding: 2px; font-weight: 700;">QTD</th>
+                            <th style="border: 0.7px solid #000000; width: 40px; text-align: center; padding: 2px; font-weight: 700;">UND</th>
+                            <th style="border: 0.7px solid #000000; padding: 2px; font-weight: 700; text-align: center;">DESCRIÇÃO</th>
+                        </tr>
+                    </thead>
+                    <tbody id="print-v2-table-body">
+                        <!-- Gerado por JS, sempre 25 linhas -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Rodapé Assinatura -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; padding-top: 4px;">
+                <div style="display: flex; flex-direction: column; width: 25%;">
+                    <div style="border-bottom: 0.5px solid #000000; height: 10px; width: 100%;"></div>
+                    <div style="text-align: center; font-weight: 700; font-size: 9.5px; margin-top: 2px;">DATA</div>
+                </div>
+                <div style="display: flex; flex-direction: column; width: 35%;">
+                    <div style="border-bottom: 0.5px solid #000000; height: 10px; width: 100%;"></div>
+                    <div style="text-align: center; font-weight: 700; font-size: 9.5px; margin-top: 2px;">ALMOXARIFADO</div>
+                </div>
+                <div style="display: flex; flex-direction: column; width: 35%;">
+                    <div style="border-bottom: 0.5px solid #000000; height: 10px; width: 100%;"></div>
+                    <div style="text-align: center; font-weight: 700; font-size: 9.5px; margin-top: 2px;">RECEBIDO</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Container dos Toasts Minimalistas -->
+    <div id="toastContainer"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // ----------------------------------------------------
+    // LÓGICA DO CUSTOM DROPDOWN (Mesmo modelo da tela de Produtos)
+    // ----------------------------------------------------
+    function initCustomDropdown(dropdownId, onChangeCallback) {
+        const dropdown = document.getElementById(dropdownId);
+        if (!dropdown) return;
+
+        const trigger = dropdown.querySelector('.dropdown-trigger');
+        const menu = dropdown.querySelector('.dropdown-menu');
+        const items = dropdown.querySelectorAll('.dropdown-item');
+        const hiddenInput = dropdown.querySelector('input[type="hidden"]');
+        
+        // Verifica se é um dropdown com busca interna
+        const searchInput = dropdown.querySelector('input[type="text"]');
+        const label = searchInput || dropdown.querySelector('.dropdown-trigger span');
+
+        if (searchInput) {
+            // Dropdown com busca por digitação (Autocomplete)
+            searchInput.addEventListener('click', function(e) {
+                e.stopPropagation();
+                document.querySelectorAll('.dropdown-menu').forEach(m => {
+                    if (m !== menu) m.style.display = 'none';
+                });
+                menu.style.display = 'block';
+                // Mostra todos ao abrir
+                items.forEach(i => i.style.display = 'block');
+            });
+
+            searchInput.addEventListener('input', function(e) {
+                const term = this.value.toLowerCase().trim();
+                menu.style.display = 'block';
+                let matchesCount = 0;
+                
+                items.forEach(item => {
+                    const txt = item.textContent.toLowerCase();
+                    if (txt.includes(term)) {
+                        item.style.display = 'block';
+                        matchesCount++;
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+
+                let noResultEl = menu.querySelector('.no-results-item');
+                if (matchesCount === 0) {
+                    if (!noResultEl) {
+                        noResultEl = document.createElement('div');
+                        noResultEl.className = 'no-results-item';
+                        noResultEl.style.padding = '0.55rem 1rem';
+                        noResultEl.style.color = '#ef4444';
+                        noResultEl.style.fontWeight = '600';
+                        noResultEl.style.fontSize = '0.82rem';
+                        noResultEl.style.textAlign = 'center';
+                        noResultEl.style.backgroundColor = '#fef2f2';
+                        noResultEl.textContent = 'Nenhum produto encontrado';
+                        menu.appendChild(noResultEl);
+                    }
+                    noResultEl.style.display = 'block';
+                } else {
+                    if (noResultEl) {
+                        noResultEl.style.display = 'none';
+                    }
+                }
+            });
+
+            // Se clicar fora ou fechar, restaurar texto caso esteja em branco
+            document.addEventListener('click', function(e) {
+                if (!dropdown.contains(e.target)) {
+                    if (hiddenInput.value === "") {
+                        searchInput.value = "";
+                    } else {
+                        const selectedItem = dropdown.querySelector(`.dropdown-item[data-value="${hiddenInput.value}"]`);
+                        if (selectedItem) {
+                            searchInput.value = selectedItem.textContent.split(' [Estoque:')[0].trim();
+                        }
+                    }
+                }
+            });
+        } else {
+            // Dropdown padrão sem busca
+            trigger.addEventListener('click', function(e) {
+                e.stopPropagation();
+                document.querySelectorAll('.dropdown-menu').forEach(m => {
+                    if (m !== menu) m.style.display = 'none';
+                });
+                menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+            });
+        }
+
+        items.forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const val = this.getAttribute('data-value');
+                const txt = this.textContent;
+
+                hiddenInput.value = val;
+                
+                if (searchInput) {
+                    searchInput.value = txt.split(' [Estoque:')[0].trim();
+                } else if (label) {
+                    label.textContent = txt;
+                }
+                
+                menu.style.display = 'none';
+
+                items.forEach(i => {
+                    i.classList.remove('selected');
+                    i.style.display = 'block'; // Restaura visibilidade
+                });
+                this.classList.add('selected');
+
+                if (onChangeCallback) {
+                    onChangeCallback(val, this);
+                }
+            });
+        });
+
+        const initialVal = hiddenInput.value;
+        if (initialVal) {
+            const initialItem = dropdown.querySelector(`.dropdown-item[data-value="${initialVal}"]`);
+            if (initialItem) {
+                initialItem.click();
+            }
+        }
+    }
+
+    initCustomDropdown('dropdown-mes');
+    initCustomDropdown('dropdown-ano');
+
+    document.addEventListener('click', function() {
+        document.querySelectorAll('.dropdown-menu').forEach(m => m.style.display = 'none');
+    });
+
+    // 1. Controle das Abas (Tabs)
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    tabButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const targetTab = this.getAttribute('data-tab');
+
+            tabButtons.forEach(b => b.classList.remove('active'));
+            tabContents.forEach(c => c.classList.remove('active'));
+
+            this.classList.add('active');
+            document.getElementById(targetTab).classList.add('active');
+            
+            const url = new URL(window.location);
+            url.searchParams.set('tab', targetTab);
+            window.history.pushState({}, '', url);
+        });
+    });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const activeTabParam = urlParams.get('tab');
+    if (activeTabParam && document.getElementById(activeTabParam)) {
+        const targetBtn = document.querySelector(`[data-tab="${activeTabParam}"]`);
+        if (targetBtn) {
+            targetBtn.click();
+        }
+    }
+
+    const inputDataSaida = document.getElementById('saida-data');
+    if (inputDataSaida && !inputDataSaida.value) {
+        const hoje = new Date().toISOString().split('T')[0];
+        inputDataSaida.value = hoje;
+    }
+
+    // 2. Sistema de Toasts Customizados Minimalistas
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.style.padding = '0.75rem 1.25rem';
+        toast.style.borderRadius = '8px';
+        toast.style.color = '#ffffff';
+        toast.style.fontSize = '0.85rem';
+        toast.style.fontWeight = '600';
+        toast.style.fontFamily = "'Outfit', sans-serif";
+        toast.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)';
+        toast.style.transition = 'all 0.3s ease';
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        toast.style.display = 'flex';
+        toast.style.alignItems = 'center';
+        toast.style.gap = '8px';
+        toast.style.pointerEvents = 'auto';
+
+        if (type === 'success') {
+            toast.style.backgroundColor = '#10b981'; // Emerald 500
+        } else if (type === 'error') {
+            toast.style.backgroundColor = '#ef4444'; // Red 500
+        } else {
+            toast.style.backgroundColor = '#3b82f6'; // Blue 500
+        }
+
+        let icon = '<i class="bi bi-check-circle-fill"></i>';
+        if (type === 'error') icon = '<i class="bi bi-x-circle-fill"></i>';
+        else if (type === 'info') icon = '<i class="bi bi-info-circle-fill"></i>';
+
+        toast.innerHTML = `${icon} <span>${message}</span>`;
+        const container = document.getElementById('toastContainer');
+        container.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.opacity = '1';
+            toast.style.transform = 'translateY(0)';
+        }, 50);
+
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(-10px)';
+            setTimeout(() => {
+                toast.remove();
+            }, 300);
+        }, 3500);
+    }
+
+    // 3. Importação e Leitura de Nota Fiscal
+    const dropzone = document.getElementById('dropzone');
+    const xmlInputFile = document.getElementById('xml-input-file');
+    const scanInput = document.getElementById('scan-identificador');
+    const btnScanSubmit = document.getElementById('btn-scan-submit');
+
+    let activeNFData = null;
+
+    if (dropzone) {
+        dropzone.addEventListener('click', () => xmlInputFile.click());
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropzone.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('dragover');
+            }, false);
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0 && files[0].name.endsWith('.xml')) {
+                xmlInputFile.files = files;
+                enviarArquivoXML(files[0]);
+            } else {
+                showToast('Por favor, envie apenas arquivos XML da NF-e.', 'error');
+            }
+        });
+    }
+
+    if (xmlInputFile) {
+        xmlInputFile.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                enviarArquivoXML(this.files[0]);
+            }
+        });
+    }
+
+    if (btnScanSubmit) {
+        btnScanSubmit.addEventListener('click', () => {
+            buscarIdentificadorNF();
+        });
+    }
+
+    if (scanInput) {
+        scanInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                buscarIdentificadorNF();
+            }
+        });
+    }
+
+    function enviarArquivoXML(file) {
+        const formData = new FormData();
+        formData.append('xml_file', file);
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        fetch('{% url "processar_xml_nf" %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                renderizarNotaFiscal(data);
+                showToast('XML da Nota Fiscal importado com sucesso!');
+            } else {
+                showToast(data.message || 'Erro ao processar o XML da nota.', 'error');
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            showToast('Erro de comunicação com o servidor.', 'error');
+        });
+    }
+
+    function buscarIdentificadorNF() {
+        const identificador = scanInput.value.trim();
+        if (!identificador) {
+            showToast('Insira o número da nota ou o código de barras (Chave de Acesso).', 'error');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('identificador', identificador);
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        fetch('{% url "processar_xml_nf" %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(err => { throw err; });
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                renderizarNotaFiscal(data);
+                showToast('Dados da Nota Fiscal carregados com sucesso!');
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            showToast(error.message || 'XML correspondente a essa chave/número não encontrado.', 'error');
+        });
+    }
+
+    function renderizarNotaFiscal(data) {
+        activeNFData = data;
+        
+        document.getElementById('lbl-nf-number').textContent = `Nota Fiscal Nº ${data.numero_nf}`;
+        document.getElementById('lbl-nf-supplier').textContent = `Fornecedor: ${data.fornecedor}`;
+        document.getElementById('lbl-nf-total').textContent = parseFloat(data.valor_total).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        
+        let dataNFStr = data.data_nf;
+        try {
+            const parts = data.data_nf.split('-');
+            if (parts.length === 3) {
+                dataNFStr = `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+        } catch(e) {}
+        
+        document.getElementById('lbl-nf-date').textContent = dataNFStr;
+        document.getElementById('lbl-nf-cnpj').textContent = data.cnpj || '-';
+        document.getElementById('lbl-nf-chave').textContent = data.chave_acesso || '-';
+
+        const tbody = document.getElementById('nf-items-body');
+        tbody.innerHTML = '';
+        let temNaoCadastrado = false;
+
+        data.itens.forEach((item, index) => {
+            const row = document.createElement('tr');
+            row.className = `${item.cadastrado ? '' : 'unregistered-row-bg'}`;
+            row.id = `item-row-${index}`;
+
+            if (!item.cadastrado) {
+                temNaoCadastrado = true;
+            }
+
+            const precoCustoFmt = parseFloat(item.preco_custo).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+            row.innerHTML = `
+                <td style="font-weight: 700; color: #475569;">${item.codigo_xml}</td>
+                <td style="white-space: normal;">
+                    <div style="font-weight: 700; color: #0f172a;">${item.descricao}</div>
+                </td>
+                <td style="font-weight: 600;">${item.unidade}</td>
+                <td style="font-weight: 700;">${item.quantidade}</td>
+                <td style="font-weight: 700;">${precoCustoFmt}</td>
+                <td id="status-cell-${index}">
+                    ${item.cadastrado 
+                        ? `<span class="badge-status success"><i class="bi bi-check-circle-fill"></i> Cadastrado</span>` 
+                        : `<span class="badge-status warning"><i class="bi bi-exclamation-circle-fill"></i> Pendente</span>`
+                    }
+                </td>
+                <td style="text-align: center; padding-right: 1.25rem;" id="action-cell-${index}">
+                    ${item.cadastrado 
+                        ? `<span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Disponível: ${item.estoque_atual} ${item.unidade}</span>` 
+                        : `<button type="button" class="btn-register-quick" data-index="${index}">
+                             <i class="bi bi-plus-lg"></i> Cadastrar no ERP
+                           </button>`
+                    }
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        const alertBanner = document.getElementById('unregistered-alert');
+        if (alertBanner) {
+            if (temNaoCadastrado) {
+                alertBanner.style.display = 'flex';
+            } else {
+                alertBanner.style.display = 'none';
+            }
+        }
+
+        document.getElementById('nf-details').style.display = 'block';
+        vincularEventosCadastroRapido();
+    }
+
+    function vincularEventosCadastroRapido() {
+        const botoes = document.querySelectorAll('.btn-register-quick');
+        botoes.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const index = parseInt(this.getAttribute('data-index'));
+                const item = activeNFData.itens[index];
+                cadastrarProdutoInstantaneo(item, index);
+            });
+        });
+    }
+
+    function cadastrarProdutoInstantaneo(item, index) {
+        const formData = new FormData();
+        formData.append('codigo_xml', item.codigo_xml);
+        formData.append('descricao', item.descricao);
+        formData.append('unidade', item.unidade);
+        formData.append('preco_custo', item.preco_custo);
+        formData.append('fabricante', activeNFData.fornecedor || 'Importado NF');
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        fetch('{% url "cadastrar_produto_rapido" %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                activeNFData.itens[index].cadastrado = true;
+                activeNFData.itens[index].produto_id = data.produto_id;
+                activeNFData.itens[index].estoque_atual = 0;
+
+                const row = document.getElementById(`item-row-${index}`);
+                row.className = '';
+
+                document.getElementById(`status-cell-${index}`).innerHTML = `
+                    <span class="badge-status success"><i class="bi bi-check-circle-fill"></i> Cadastrado</span>
+                `;
+                document.getElementById(`action-cell-${index}`).innerHTML = `
+                    <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Disponível: 0 ${item.unidade}</span>
+                `;
+
+                const temNaoCadastradoRestante = activeNFData.itens.some(i => !i.cadastrado);
+                const alertBanner = document.getElementById('unregistered-alert');
+                if (alertBanner && !temNaoCadastradoRestante) {
+                    alertBanner.style.display = 'none';
+                }
+
+                showToast(data.message, 'success');
+            } else {
+                showToast(data.message || 'Erro ao cadastrar produto.', 'error');
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            showToast('Erro de conexão ao realizar cadastro rápido.', 'error');
+        });
+    }
+
+    const btnCancelarEntrada = document.getElementById('btn-cancelar-entrada');
+    if (btnCancelarEntrada) {
+        btnCancelarEntrada.addEventListener('click', () => {
+            activeNFData = null;
+            document.getElementById('nf-details').style.display = 'none';
+            scanInput.value = '';
+            xmlInputFile.value = '';
+            showToast('Importação de Nota Fiscal cancelada.', 'info');
+        });
+    }
+
+    const btnConfirmarEntrada = document.getElementById('btn-confirmar-entrada');
+    if (btnConfirmarEntrada) {
+        btnConfirmarEntrada.addEventListener('click', () => {
+            if (!activeNFData) return;
+
+            const pendentes = activeNFData.itens.filter(i => !i.cadastrado);
+            if (pendentes.length > 0) {
+                showToast('Ainda existem produtos pendentes de cadastro nesta Nota Fiscal.', 'error');
+                return;
+            }
+
+            const payload = {
+                numero_nf: activeNFData.numero_nf,
+                fornecedor: activeNFData.fornecedor,
+                data_nf: activeNFData.data_nf,
+                valor_total: activeNFData.valor_total,
+                itens: activeNFData.itens.map(i => ({
+                    produto_id: i.produto_id,
+                    quantidade: i.quantidade,
+                    preco_custo: i.preco_custo,
+                    descricao: i.descricao
+                }))
+            };
+
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            fetch('{% url "confirmar_entrada" %}', {
+                method: 'POST',
+                body: JSON.stringify(payload),
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    document.getElementById('nf-details').style.display = 'none';
+                    scanInput.value = '';
+                    xmlInputFile.value = '';
+                    
+                    setTimeout(() => {
+                        window.location.href = '?tab=tab-historico&filtro_tempo=mes_atual';
+                    }, 1000);
+                } else {
+                    showToast(data.message || 'Erro ao efetivar a entrada.', 'error');
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                showToast('Erro de comunicação com o servidor.', 'error');
+            });
+        });
+    }
+
+
+    // ----------------------------------------------------
+    // 4. LÓGICA DE MULTI-ITENS PARA REGISTRAR SAÍDA
+    // ----------------------------------------------------
+    let saidaItems = [];
+    const saidaItensBody = document.getElementById('saida-itens-body');
+    const btnAddItemSaida = document.getElementById('btn-add-item-saida');
+    const labelItensCount = document.getElementById('itens-count-label');
+    const formSaida = document.getElementById('form-saida-material');
+    const btnLimparSaida = document.getElementById('btn-limpar-saida');
+
+    // Inicializa a data com a data de hoje no form
+    const inputDataSaidaForm = document.getElementById('saida-data');
+    if (inputDataSaidaForm && !inputDataSaidaForm.value) {
+        inputDataSaidaForm.value = new Date().toISOString().split('T')[0];
+    }
+
+    // Adiciona uma linha em branco para começar
+    adicionarLinhaItemSaida();
+
+    btnLimparSaida.addEventListener('click', function() {
+        saidaItems = [];
+        saidaItensBody.innerHTML = '';
+        document.getElementById('saida-sr-a').value = '';
+        document.getElementById('saida-obra').value = '';
+        document.getElementById('saida-endereco').value = '';
+        adicionarLinhaItemSaida();
+        atualizarContadorItens();
+        showToast('Formulário de saída limpo.', 'info');
+    });
+
+    btnAddItemSaida.addEventListener('click', function() {
+        if (saidaItems.length >= 25) {
+            showToast('O limite máximo é de 25 itens por nota.', 'error');
+            return;
+        }
+        adicionarLinhaItemSaida();
+    });
+
+    function adicionarLinhaItemSaida() {
+        const index = saidaItems.length;
+        const itemObj = {
+            id_index: index,
+            tipo: 'produto', // default
+            produto_id: '',
+            descricao: '',
+            unidade: 'un',
+            quantidade: 1,
+            estoque_max: 0
+        };
+        saidaItems.push(itemObj);
+
+        const row = document.createElement('tr');
+        row.id = `saida-row-${index}`;
+
+        const ordStr = String(index + 1).padStart(2, '0');
+
+        row.innerHTML = `
+            <td style="font-weight: 700; text-align: center; color: var(--text-muted); font-size: 0.85rem;">${ordStr}</td>
+            <td>
+                <!-- Seletor do Tipo (Custom Dropdown) -->
+                <div class="custom-dropdown dropdown-tipo-item" id="dropdown-tipo-item-${index}" style="width: 100%; height: 34px;">
+                    <input type="hidden" class="input-tipo-val" id="input-tipo-${index}" value="produto">
+                    <div class="dropdown-trigger" style="width: 100%; height: 100%; padding: 0.4rem 2.2rem 0.4rem 0.6rem; font-size: 0.82rem;">
+                        <span class="lbl-tipo-trigger">Produto Estoque</span>
+                    </div>
+                    <div class="dropdown-menu" style="width: 100%; font-size: 0.82rem;">
+                        <div class="dropdown-item selected" data-value="produto">Produto Estoque</div>
+                        <div class="dropdown-item" data-value="servico">Serviço / Outro</div>
+                    </div>
+                </div>
+            </td>
+            <td>
+                <!-- Container Dinâmico de Produto ou Descrição -->
+                <div id="desc-container-${index}" style="width: 100%;">
+                    <!-- Seletor de Produto (Custom Dropdown com Busca) -->
+                    <div class="custom-dropdown dropdown-prod-item" id="dropdown-prod-item-${index}" style="width: 100%; height: 34px;">
+                        <input type="hidden" class="input-prod-id-val" data-index="${index}">
+                        <div class="dropdown-trigger" style="width: 100%; height: 100%; padding: 0; border: none; background: none;">
+                            <input type="text" class="lbl-prod-trigger search-prod-input" placeholder="Digite para buscar..." style="width: 100%; height: 100%; padding: 0.4rem 2.2rem 0.4rem 0.6rem; font-size: 0.82rem; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Outfit'; outline: none; background-color: #ffffff; background-image: url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2364748b' class='bi bi-chevron-down' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E&quot;); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 10px;">
+                        </div>
+                        <div class="dropdown-menu" style="width: 100%; font-size: 0.82rem;">
+                            {% for prod in produtos %}
+                                <div class="dropdown-item" data-value="{{ prod.id }}" data-estoque="{{ prod.quantidade }}" data-unidade="{{ prod.unidade }}">
+                                    {{ prod.descricao }} (Cod: {{ prod.id_fabricante|default:"N/D" }}) [Estoque: {{ prod.quantidade }} {{ prod.unidade }}]
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </td>
+            <td>
+                <input type="text" class="form-control input-und-saida" id="input-und-${index}" value="un" readonly style="height: 34px; text-align: center; font-weight: bold; font-size: 0.82rem; width: 100%;">
+            </td>
+            <td>
+                <input type="number" class="form-control input-qtd-saida" id="input-qtd-${index}" value="1" min="1" data-index="${index}" style="height: 34px; text-align: center; font-weight: bold; font-size: 0.82rem; width: 100%;">
+            </td>
+            <td style="text-align: center;">
+                <button type="button" class="btn-remove-item-saida" data-index="${index}" style="background: none; border: none; color: var(--danger-text); cursor: pointer; font-size: 1.1rem; padding: 0.25rem;">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        `;
+
+        saidaItensBody.appendChild(row);
+        
+        // Inicializar dropdown customizado de produto para a linha adicionada
+        initCustomDropdown(`dropdown-prod-item-${index}`, function(val, itemEl) {
+            const estoque = parseInt(itemEl.getAttribute('data-estoque')) || 0;
+            const unidade = itemEl.getAttribute('data-unidade') || 'un';
+            const desc = itemEl.textContent.trim();
+
+            saidaItems[index].produto_id = val;
+            saidaItems[index].unidade = unidade;
+            saidaItems[index].estoque_max = estoque;
+            saidaItems[index].descricao = desc.split(' (Cod:')[0];
+
+            document.getElementById(`input-und-${index}`).value = unidade;
+            const inputQtd = document.getElementById(`input-qtd-${index}`);
+            inputQtd.max = estoque;
+        });
+
+        // Inicializar dropdown customizado de tipo de saída para a linha adicionada
+        initCustomDropdown(`dropdown-tipo-item-${index}`, function(val) {
+            saidaItems[index].tipo = val;
+            const descContainer = document.getElementById(`desc-container-${index}`);
+            const inputUnd = document.getElementById(`input-und-${index}`);
+
+            if (val === 'servico') {
+                descContainer.innerHTML = `
+                    <input type="text" class="form-control input-desc-livre" data-index="${index}" placeholder="Descrição do Serviço ou Material livre..." required style="height: 34px; padding: 0.25rem 0.5rem; font-family: 'Outfit'; font-size: 0.82rem; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px;">
+                `;
+                inputUnd.readOnly = false;
+                inputUnd.value = 'serv';
+                saidaItems[index].unidade = 'serv';
+                saidaItems[index].produto_id = '';
+                saidaItems[index].estoque_max = 999999;
+                
+                descContainer.querySelector('input').addEventListener('input', function() {
+                    saidaItems[index].descricao = this.value;
+                });
+            } else {
+                descContainer.innerHTML = `
+                    <div class="custom-dropdown dropdown-prod-item" id="dropdown-prod-item-${index}" style="width: 100%; height: 34px;">
+                        <input type="hidden" class="input-prod-id-val" data-index="${index}">
+                        <div class="dropdown-trigger" style="width: 100%; height: 100%; padding: 0; border: none; background: none;">
+                            <input type="text" class="lbl-prod-trigger search-prod-input" placeholder="Digite para buscar..." style="width: 100%; height: 100%; padding: 0.4rem 2.2rem 0.4rem 0.6rem; font-size: 0.82rem; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Outfit'; outline: none; background-color: #ffffff; background-image: url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%2364748b' class='bi bi-chevron-down' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E&quot;); background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 10px;">
+                        </div>
+                        <div class="dropdown-menu" style="width: 100%; font-size: 0.82rem;">
+                            {% for prod in produtos %}
+                                <div class="dropdown-item" data-value="{{ prod.id }}" data-estoque="{{ prod.quantidade }}" data-unidade="{{ prod.unidade }}">
+                                    {{ prod.descricao }} (Cod: {{ prod.id_fabricante|default:"N/D" }}) [Estoque: {{ prod.quantidade }} {{ prod.unidade }}]
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                `;
+                inputUnd.readOnly = true;
+                inputUnd.value = 'un';
+                saidaItems[index].unidade = 'un';
+                
+                initCustomDropdown(`dropdown-prod-item-${index}`, function(v, itemEl) {
+                    const est = parseInt(itemEl.getAttribute('data-estoque')) || 0;
+                    const und = itemEl.getAttribute('data-unidade') || 'un';
+                    const desc = itemEl.textContent.trim();
+
+                    saidaItems[index].produto_id = v;
+                    saidaItems[index].unidade = und;
+                    saidaItems[index].estoque_max = est;
+                    saidaItems[index].descricao = desc.split(' (Cod:')[0];
+
+                    inputUnd.value = und;
+                    document.getElementById(`input-qtd-${index}`).max = est;
+                });
+            }
+        });
+
+        // Monitora quantidade
+        const inputQtd = row.querySelector('.input-qtd-saida');
+        inputQtd.addEventListener('input', function() {
+            saidaItems[index].quantidade = parseInt(this.value) || 1;
+        });
+
+        // Monitora unidade caso editável
+        const inputUnd = row.querySelector('.input-und-saida');
+        inputUnd.addEventListener('input', function() {
+            saidaItems[index].unidade = this.value;
+        });
+
+        // Evento de Remoção
+        const btnRemove = row.querySelector('.btn-remove-item-saida');
+        btnRemove.addEventListener('click', function() {
+            removerLinhaItemSaida(index);
+        });
+
+        atualizarContadorItens();
+    }
+
+    function removerLinhaItemSaida(idx) {
+        // Se for o único item, não deixa ficar vazio
+        if (saidaItems.filter(i => i !== null).length <= 1) {
+            showToast('A nota deve conter pelo menos um item.', 'error');
+            return;
+        }
+
+        const row = document.getElementById(`saida-row-${idx}`);
+        if (row) {
+            row.remove();
+        }
+        saidaItems[idx] = null; // marca como nulo para manter os índices
+
+        // Reordenar a numeração visual
+        const trs = saidaItensBody.querySelectorAll('tr');
+        let cont = 1;
+        trs.forEach(tr => {
+            tr.querySelector('td').textContent = String(cont).padStart(2, '0');
+            cont++;
+        });
+
+        atualizarContadorItens();
+    }
+
+    function atualizarContadorItens() {
+        const count = saidaItems.filter(i => i !== null).length;
+        labelItensCount.textContent = `Itens: ${count} / 25`;
+    }
+
+    // Envio do Form de Saída Multi-itens
+    formSaida.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        // Limpar destaques de erro anteriores
+        document.querySelectorAll('#saida-itens-body tr').forEach(r => r.style.backgroundColor = '');
+
+        // Considera apenas itens que foram de fato preenchidos (evitando validar linhas em branco)
+        const activeItems = saidaItems.filter(i => {
+            if (i === null) return false;
+            // Se for produto, precisa ter selecionado o produto_id
+            if (i.tipo === 'produto' && !i.produto_id) return false;
+            // Se for serviço, precisa ter descrição preenchida
+            if (i.tipo === 'servico' && !i.descricao.trim()) return false;
+            return true;
+        });
+
+        if (activeItems.length === 0) {
+            showToast('Selecione pelo menos um produto ou preencha a descrição de um serviço.', 'error');
+            return;
+        }
+
+        // Validação de preenchimento dos itens e estoque
+        let valid = true;
+        let errosValidacao = [];
+
+        activeItems.forEach((item) => {
+            const row = document.getElementById(`saida-row-${item.id_index}`);
+            let rowHasError = false;
+
+            if (item.tipo === 'produto' && !item.produto_id) {
+                rowHasError = true;
+            }
+            if (!item.descricao) {
+                rowHasError = true;
+            }
+            if (item.quantidade <= 0) {
+                rowHasError = true;
+            }
+            if (item.tipo === 'produto' && item.quantidade > item.estoque_max) {
+                rowHasError = true;
+                errosValidacao.push(`Estoque insuficiente para "${item.descricao}" (Disponível: ${item.estoque_max} ${item.unidade}).`);
+            }
+
+            if (rowHasError) {
+                valid = false;
+                if (row) {
+                    row.style.backgroundColor = '#fef2f2'; // Destaque em vermelho claro suave
+                }
+            }
+        });
+
+        if (!valid) {
+            let errorMsg = 'Verifique os itens destacados em vermelho.';
+            if (errosValidacao.length > 0) {
+                errorMsg = errosValidacao[0]; // Exibe apenas a primeira mensagem de erro principal (ex: saldo de estoque)
+            }
+            showToast(errorMsg, 'error');
+            return;
+        }
+
+        const payload = {
+            sr_a: document.getElementById('saida-sr-a').value,
+            obra: document.getElementById('saida-obra').value,
+            endereco: document.getElementById('saida-endereco').value,
+            ordem_servico: "",
+            data_saida: document.getElementById('saida-data').value,
+            itens: activeItems
+        };
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        fetch('{% url "registrar_saida" %}', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, 'success');
+                
+                // Preparar e acionar a impressão física
+                prepararNotaEntregaImpressao(data.document_data);
+                
+                // Limpar Form
+                btnLimparSaida.click();
+            } else {
+                showToast(data.message || 'Erro ao efetivar a saída.', 'error');
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            showToast('Erro de comunicação com o servidor.', 'error');
+        });
+    });
+
+    // Popula a Nota de Entrega e chama o diálogo de impressão
+    function prepararNotaEntregaImpressao(docData) {
+        // Preenche metadados
+        ['print-v1-sra', 'print-v2-sra'].forEach(id => document.getElementById(id).textContent = docData.sr_a);
+        ['print-v1-obra', 'print-v2-obra'].forEach(id => document.getElementById(id).textContent = docData.obra);
+        ['print-v1-end', 'print-v2-end'].forEach(id => document.getElementById(id).textContent = docData.endereco || '-');
+        ['print-v1-data', 'print-v2-data'].forEach(id => document.getElementById(id).textContent = docData.data_saida);
+
+        // Preenche tabelas das duas vias (Exatamente 25 linhas)
+        const tBodyV1 = document.getElementById('print-v1-table-body');
+        const tBodyV2 = document.getElementById('print-v2-table-body');
+        
+        tBodyV1.innerHTML = '';
+        tBodyV2.innerHTML = '';
+
+        for (let i = 0; i < 25; i++) {
+            const item = docData.itens[i];
+            const ordStr = String(i + 1).padStart(2, '0');
+            
+            const tr1 = document.createElement('tr');
+            const tr2 = document.createElement('tr');
+
+            if (item) {
+                const rowHtml = `
+                    <td style="border: 1px solid #000; text-align: center; padding: 2px;">${ordStr}</td>
+                    <td style="border: 1px solid #000; text-align: center; padding: 2px; font-weight: bold;">${item.quantidade}</td>
+                    <td style="border: 1px solid #000; text-align: center; padding: 2px;">${item.unidade}</td>
+                    <td style="border: 1px solid #000; padding: 2px; text-transform: uppercase;">${item.descricao}</td>
+                `;
+                tr1.innerHTML = rowHtml;
+                tr2.innerHTML = rowHtml;
+            } else {
+                // Linha em branco complementar
+                const rowHtml = `
+                    <td style="border: 1px solid #000; text-align: center; padding: 2px; height: 16px;">${ordStr}</td>
+                    <td style="border: 1px solid #000; padding: 2px; height: 16px;"></td>
+                    <td style="border: 1px solid #000; padding: 2px; height: 16px;"></td>
+                    <td style="border: 1px solid #000; padding: 2px; height: 16px;"></td>
+                `;
+                tr1.innerHTML = rowHtml;
+                tr2.innerHTML = rowHtml;
+            }
+
+            tBodyV1.appendChild(tr1);
+            tBodyV2.appendChild(tr2);
+        }
+
+        // Abre modal de impressão do navegador
+        // Abre modal de impressão do navegador e recarrega após fechar
+        setTimeout(() => {
+            window.addEventListener('afterprint', function() {
+                window.location.reload();
+            }, { once: true });
+            window.print();
+        }, 300);
+    }
+});
+</script>
 {% endblock %}
