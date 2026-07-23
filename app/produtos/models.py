@@ -5,10 +5,10 @@ from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
 class Produto(models.Model):
-    id_fabricante = models.CharField(max_length=100, blank=True, null=True, db_index=True, verbose_name="ID Fabricante")
+    id_fabricante = models.CharField(max_length=100, blank=True, null=True, db_index=True, verbose_name="Cód. Fornecedor")
     localizacao = models.CharField(max_length=100, blank=True, null=True, verbose_name="Localização")
-    fabricante = models.CharField(max_length=100, db_index=True, verbose_name="Fabricante")
-    linha = models.CharField(max_length=100, blank=True, null=True, verbose_name="Linha do Fabricante")
+    fabricante = models.CharField(max_length=100, db_index=True, verbose_name="Fornecedor")
+    linha = models.CharField(max_length=100, blank=True, null=True, verbose_name="Linha do Fornecedor")
     descricao = models.CharField(max_length=255, verbose_name="Descrição")
     acabamento = models.CharField(max_length=100, verbose_name="Acabamento")
     tamanho = models.CharField(max_length=100, blank=True, null=True, verbose_name="Tamanho")

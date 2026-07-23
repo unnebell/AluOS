@@ -17,6 +17,31 @@
         th.col-descricao {
             text-align: center;
         }
+        /* Estilo da célula com reticências em caso de redimensionamento menor */
+        .erp-table th, .erp-table td {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        /* Estilos do Redimensionador de Colunas */
+        .resize-handle {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 6px;
+            cursor: col-resize;
+            user-select: none;
+            z-index: 15;
+            transition: background-color 0.2s;
+        }
+        .resize-handle:hover,
+        .resize-handle.resizing {
+            background-color: #f97316; /* Combinando com o warning/laranja do sistema */
+            width: 6px;
+        }
         /* Legenda de campos obrigatórios no modal */
         .modal-required-legend {
             font-size: 0.75rem;
@@ -128,9 +153,14 @@
                 <h1 class="produtos-page-title">Produtos</h1>
                 <p class="produtos-page-subtitle">Gerencie o estoque e catálogo de produtos.</p>
             </div>
-            <a href="{% url 'dashboard' %}" class="btn-erp">
-                <i class="bi bi-arrow-left"></i> Voltar
-            </a>
+            <div style="display: flex; gap: 0.75rem; align-items: center;">
+                <a href="{% url 'produto_criar' %}" class="btn-erp btn-erp-primary" style="text-decoration: none; white-space: nowrap;">
+                    <i class="bi bi-plus-lg"></i> Novo Produto
+                </a>
+                <a href="{% url 'dashboard' %}" class="btn-erp" style="text-decoration: none;">
+                    <i class="bi bi-arrow-left"></i> Voltar
+                </a>
+            </div>
         </div>
         
         <div class="header-row-2" style="display: flex; gap: 0.75rem; width: 100%; align-items: center; flex-wrap: wrap;">
@@ -138,17 +168,17 @@
                 <!-- Campo de busca -->
                 <div class="search-box-wrapper" style="flex-grow: 1; min-width: 250px; max-width: 400px; margin: 0;">
                     <i class="bi bi-search search-box-icon"></i>
-                    <input type="text" name="q" value="{{ query }}" class="search-box-input" placeholder="Buscar por descrição, fabricante, código ou ID..." autofocus autocomplete="off">
+                    <input type="text" name="q" value="{{ query }}" class="search-box-input" placeholder="Buscar por descrição, fornecedor, código ou ID..." autofocus autocomplete="off">
                 </div>
                 
                 <!-- Filtro Fabricante -->
-                <div class="custom-dropdown" id="dropdown-fabricante" style="min-width: 150px;">
+                <div class="custom-dropdown" id="dropdown-fabricante" style="min-width: 150px; max-width: 100%;">
                     <input type="hidden" name="fabricante" value="{{ selected_fabricante }}">
-                    <div class="dropdown-trigger">
-                        <span>{% if selected_fabricante %}{{ selected_fabricante }}{% else %}Fabricante{% endif %}</span>
+                    <div class="dropdown-trigger" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+                        <span>{% if selected_fabricante %}{{ selected_fabricante }}{% else %}Fornecedor{% endif %}</span>
                     </div>
                     <div class="dropdown-menu">
-                        <div class="dropdown-item {% if not selected_fabricante %}selected{% endif %}" data-value="">Fabricante</div>
+                        <div class="dropdown-item {% if not selected_fabricante %}selected{% endif %}" data-value="">Fornecedor</div>
                         {% for fab in fabricantes_list %}
                             <div class="dropdown-item {% if selected_fabricante == fab %}selected{% endif %}" data-value="{{ fab }}">{{ fab }}</div>
                         {% endfor %}
@@ -187,11 +217,6 @@
                     <i class="bi bi-x" style="font-size: 1.5rem; line-height: 0;"></i>
                 </button>
             </form>
-            <div class="header-actions" style="flex-shrink: 0; margin-left: auto;">
-                <a href="{% url 'produto_criar' %}" class="btn-erp btn-erp-primary" style="text-decoration: none;">
-                    <i class="bi bi-plus-lg"></i> Novo Produto
-                </a>
-            </div>
         </div>
     </div>
 
@@ -237,19 +262,19 @@
             <table class="erp-table">
                 <thead>
                     <tr>
-                        <th style="width: 80px;">Id</th>
-                        <th>Fabricante</th>
-                        <th>Cod. Fab.</th>
-                        <th>Local</th>
-                        <th class="col-descricao">Descrição</th>
-                        <th>Cor</th>
-                        <th>Qtd.</th>
-                        <th>Unidade</th>
-                        <th>Tamanho</th>
-                        <th>Preço Custo</th>
-                        <th>Preço Venda</th>
-                        <th>Grupo</th>
-                        <th>Sub-grupo</th>
+                        <th style="width: 60px;" data-min-width="40">Id</th>
+                        <th style="width: 280px; text-align: center;" data-min-width="120">Fornecedor</th>
+                        <th style="width: 120px;" data-min-width="80">Cod. Forn.</th>
+                        <th style="width: 90px;" data-min-width="60">Local</th>
+                        <th class="col-descricao" style="width: 350px;" data-min-width="150">Descrição</th>
+                        <th style="width: 100px;" data-min-width="60">Cor</th>
+                        <th style="width: 80px;" data-min-width="50">Qtd.</th>
+                        <th style="width: 80px;" data-min-width="50">Unidade</th>
+                        <th style="width: 90px;" data-min-width="60">Tamanho</th>
+                        <th style="width: 120px;" data-min-width="80">Preço Custo</th>
+                        <th style="width: 120px;" data-min-width="80">Preço Venda</th>
+                        <th style="width: 140px;" data-min-width="90">Grupo</th>
+                        <th style="width: 140px;" data-min-width="90">Sub-grupo</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -505,7 +530,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     const triggerSpan = dropdown.querySelector('.dropdown-trigger span');
                     if (triggerSpan) {
                         // Restaura para o texto original baseado no id do dropdown
-                        if (dropdown.id === 'dropdown-fabricante') triggerSpan.innerText = 'Fabricante';
+                        if (dropdown.id === 'dropdown-fabricante') triggerSpan.innerText = 'Fornecedor';
                         if (dropdown.id === 'dropdown-grupo') triggerSpan.innerText = 'Grupo';
                         if (dropdown.id === 'dropdown-sub-grupo') triggerSpan.innerText = 'Subgrupo';
                     }
@@ -530,8 +555,68 @@ document.addEventListener('DOMContentLoaded', function() {
                 menu.style.display = 'none';
             });
         });
+
+        // Inicializar tabelas redimensionáveis
+        initResizableTable();
     }
 });
+
+function initResizableTable() {
+    const table = document.querySelector('.erp-table');
+    if (!table) return;
+
+    table.style.tableLayout = 'fixed';
+
+    const cols = table.querySelectorAll('thead th');
+    
+    cols.forEach(col => {
+        if (!col.style.width) {
+            col.style.width = col.offsetWidth + 'px';
+        }
+        
+        if (col.nextElementSibling) {
+            if (col.querySelector('.resize-handle')) return;
+
+            const resizer = document.createElement('div');
+            resizer.classList.add('resize-handle');
+            col.appendChild(resizer);
+            
+            let startX, startWidth, minWidth;
+            
+            resizer.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                startX = e.pageX;
+                startWidth = parseFloat(col.style.width) || col.offsetWidth;
+                
+                // Define a largura mínima com base no atributo do HTML (ou padrão 50)
+                minWidth = parseFloat(col.getAttribute('data-min-width')) || 50;
+                
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+                
+                resizer.classList.add('resizing');
+                document.body.style.cursor = 'col-resize';
+            });
+            
+            function onMouseMove(e) {
+                const width = startWidth + (e.pageX - startX);
+                if (width >= minWidth) {
+                    col.style.width = width + 'px';
+                } else {
+                    col.style.width = minWidth + 'px';
+                }
+            }
+            
+            function onMouseUp() {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                resizer.classList.remove('resizing');
+                document.body.style.cursor = '';
+            }
+        }
+    });
+}
 
 // Funções para abrir/fechar Modal de Estoque Baixo
 function abrirModalEstoqueBaixo() {

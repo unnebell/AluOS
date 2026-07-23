@@ -134,7 +134,7 @@
             <!-- Conteúdo: Abas -->
             <div id="tab-detalhes" class="tab-content-item">
                 <div class="form-grid">
-                    <!-- Linha 1: ID, Cód. Fabricante, Localização e Fabricante -->
+                    <!-- Linha 1: ID, Cód. Fornecedor, Localização e Fornecedor -->
                     {% if not is_new %}
                     <div class="form-field" style="grid-column: span 1;">
                         <label for="prod_id">ID</label>
@@ -142,7 +142,7 @@
                     </div>
                     {% endif %}
                     <div class="form-field" style="grid-column: span {% if not is_new %}2{% else %}3{% endif %};">
-                        <label for="prod_id_fabricante">Cód. Fabricante</label>
+                        <label for="prod_id_fabricante">Cód. Fornecedor</label>
                         <input type="text" name="id_fabricante" id="prod_id_fabricante" value="{{ produto.id_fabricante|default:'' }}">
                     </div>
                     <div class="form-field" style="grid-column: span 3;">
@@ -150,13 +150,13 @@
                         <input type="text" name="localizacao" id="prod_localizacao" value="{{ produto.localizacao|default:'' }}" placeholder="Ex: A01G01">
                     </div>
                     <div class="form-field" style="grid-column: span 6;">
-                        <label for="prod_fabricante">Fabricante <span class="required-star">*</span></label>
+                        <label for="prod_fabricante">Fornecedor <span class="required-star">*</span></label>
                         <input type="text" name="fabricante" id="prod_fabricante" value="{{ produto.fabricante|default:'' }}" required>
                     </div>
 
-                    <!-- Linha 2: Linha do Fabricante e Descrição -->
+                    <!-- Linha 2: Linha do Fornecedor e Descrição -->
                     <div class="form-field col-4">
-                        <label for="prod_linha">Linha do Fabricante</label>
+                        <label for="prod_linha">Linha do Fornecedor</label>
                         <input type="text" name="linha" id="prod_linha" value="{{ produto.linha|default:'' }}" placeholder="Ex: Produtiva 25">
                     </div>
                     <div class="form-field col-8">
