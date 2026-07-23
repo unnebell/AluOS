@@ -207,6 +207,102 @@
                 margin: 4mm !important;
             }
         }
+
+        /* Estilo da célula com reticências nas células de dados da tabela XML */
+        #xml-items-table td {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        /* Títulos das colunas sempre visíveis */
+        #xml-items-table th {
+            overflow: visible;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        /* Estilos do Redimensionador de Colunas da tabela XML */
+        #xml-items-table .resize-handle {
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 6px;
+            cursor: col-resize;
+            user-select: none;
+            z-index: 15;
+            transition: background-color 0.2s;
+        }
+        #xml-items-table .resize-handle:hover,
+        #xml-items-table .resize-handle.resizing {
+            background-color: #f97316; /* Laranja do sistema */
+            width: 6px;
+        }
+
+        #toastContainer {
+            left: 96px !important;
+            right: auto !important;
+            transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        body.sidebar-expanded-body #toastContainer {
+            left: 254px !important;
+        }
+
+        /* Estilos do Modal de Detalhes da Movimentação */
+        .custom-modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .custom-modal-card {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+            max-width: 500px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            animation: modalFadeIn 0.2s ease-out;
+            max-height: 90vh;
+        }
+        .custom-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 1.25rem;
+        }
+        .custom-modal-header h3 {
+            margin: 0;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: #0f172a;
+        }
+        .btn-close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #64748b;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .btn-close-modal:hover {
+            color: #0f172a;
+        }
+        
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
     </style>
 {% endblock %}
 
@@ -218,7 +314,7 @@
                 <h1 class="produtos-page-title">Movimentação de Estoque</h1>
                 <p class="produtos-page-subtitle">Controle de entrada via Nota Fiscal, saídas de materiais e histórico.</p>
             </div>
-            <a href="{% url 'dashboard' %}" class="btn-erp">
+            <a href="{% url 'dashboard' %}" class="btn-erp" id="btn-voltar-topo">
                 <i class="bi bi-arrow-left"></i> Voltar
             </a>
         </div>
@@ -242,6 +338,30 @@
 
     <!-- ABA 1: HISTÓRICO DE MOVIMENTAÇÕES -->
     <div id="tab-historico" class="tab-content active">
+        <!-- Barra de Pesquisa de NF e Fornecedor -->
+        <div style="display: flex; gap: 1rem; margin-bottom: 1.25rem; background-color: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 0.75rem 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);">
+            <form method="GET" action="" style="display: flex; gap: 0.75rem; flex-grow: 1; align-items: center; margin: 0; width: 100%; flex-wrap: wrap;">
+                <!-- Preserva outros filtros de período no form de busca -->
+                <input type="hidden" name="filtro_tempo" value="{{ filtro_tempo|default:'mes_atual' }}">
+                {% if selected_mes %}<input type="hidden" name="mes" value="{{ selected_mes }}">{% endif %}
+                {% if selected_ano %}<input type="hidden" name="ano" value="{{ selected_ano }}">{% endif %}
+                
+                <div style="position: relative; flex-grow: 1; min-width: 250px; max-width: 500px;">
+                    <i class="bi bi-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #64748b; font-size: 0.9rem;"></i>
+                    <input type="text" name="busca_nf" value="{{ busca_nf|default:'' }}" placeholder="Buscar por Nota Fiscal, Fornecedor ou Produto..." style="padding: 0.55rem 0.85rem 0.55rem 2.25rem; width: 100%; height: 38px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Outfit'; font-size: 0.875rem; box-sizing: border-box; outline: none; transition: border-color 0.2s;" autocomplete="off">
+                </div>
+                
+                <button type="submit" class="btn-erp btn-erp-primary" style="height: 38px; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; border-radius: 8px; cursor: pointer; padding: 0 1.25rem;">
+                    <i class="bi bi-search"></i> Buscar
+                </button>
+                
+                {% if busca_nf %}
+                    <a href="?filtro_tempo={{ filtro_tempo|default:'mes_atual' }}{% if selected_mes %}&mes={{ selected_mes }}{% endif %}{% if selected_ano %}&ano={{ selected_ano }}{% endif %}" class="btn-erp" style="height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; border-radius: 8px; color: #ef4444; border-color: #fca5a5; background-color: #fef2f2; font-weight: 600; padding: 0 1rem;">
+                        <i class="bi bi-x-lg"></i> Limpar Busca
+                    </a>
+                {% endif %}
+            </form>
+        </div>
         <!-- Filtros do Histórico -->
         <div class="filter-panel">
             <div class="filter-group">
@@ -313,7 +433,7 @@
                         </thead>
                         <tbody>
                             {% for mov in historico %}
-                                <tr>
+                                <tr onclick="abrirModalDetalheMovimentacao('{{ mov.id }}', '{{ mov.created_at|date:'d/m/Y H:i' }}', '{{ mov.tipo }}', '{{ mov.produto.descricao|escapejs }}', '{{ mov.produto.id_fabricante|default:'-' }}', '{{ mov.quantidade }}', '{{ mov.produto.unidade|escapejs }}', '{{ mov.numero_nf|default:'' }}', '{{ mov.fornecedor|default:''|escapejs }}', '{{ mov.destino|default:''|escapejs }}', '{{ mov.criado_por.username|default:'Sistema' }}')" style="cursor: pointer;" title="Clique para ver detalhes">
                                     <td style="font-weight: 600;">{{ mov.created_at|date:"d/m/Y H:i" }}</td>
                                     <td>
                                         {% if mov.tipo == 'entrada' %}
@@ -418,24 +538,23 @@
             <div class="unregistered-alert-banner" id="unregistered-alert" style="display: none;">
                 <i class="bi bi-exclamation-triangle-fill" style="font-size: 1.1rem; color: #b45309;"></i>
                 <div>
-                    Existem produtos nesta nota fiscal que não constam no cadastro do ERP. 
-                    Utilize o botão de cadastro rápido abaixo para registrá-los instantaneamente antes de efetivar a entrada.
+                    Há produtos pendentes de cadastro. Registre-os antes de efetivar.
                 </div>
             </div>
 
             <!-- Tabela de Itens da NF no estilo ERP -->
             <div class="erp-table-wrapper" style="margin-bottom: 1.5rem;">
-                <div class="erp-table-scroll">
-                    <table class="erp-table">
+                <div class="erp-table-scroll" style="overflow-x: hidden;">
+                    <table class="erp-table" id="xml-items-table" style="table-layout: fixed; width: 100%;">
                         <thead>
                             <tr>
-                                <th>Cód. Fabricante</th>
-                                <th>Descrição do Produto</th>
-                                <th>Und</th>
-                                <th>Qtd NF</th>
-                                <th>Preço Custo (XML)</th>
-                                <th>Status no ERP</th>
-                                <th style="text-align: center; padding-right: 1.25rem;">Ação</th>
+                                <th style="width: 14%; text-align: left;" data-min-width="110">Cód. Fornecedor</th>
+                                <th style="width: 25%; text-align: left;" data-min-width="180">Descrição do Produto</th>
+                                <th style="width: 6%; text-align: left;" data-min-width="50">Und</th>
+                                <th style="width: 6%; text-align: left;" data-min-width="50">Qtd</th>
+                                <th style="width: 15%; text-align: left;" data-min-width="115">Preço Custo</th>
+                                <th style="width: 14%; text-align: left;" data-min-width="100">Status</th>
+                                <th style="width: 20%; text-align: center; padding-right: 1.25rem;" data-min-width="130">Ação</th>
                             </tr>
                         </thead>
                         <tbody id="nf-items-body">
@@ -785,6 +904,84 @@
         </div>
     </div>
 
+    <!-- Modal de Detalhes da Movimentação -->
+    <div id="detalheMovimentacaoModal" class="custom-modal" style="display: none;">
+        <div class="custom-modal-card" style="max-width: 650px; width: 90%;">
+            <div class="custom-modal-header">
+                <h3><i class="bi bi-info-circle"></i> Detalhes da Movimentação</h3>
+                <button type="button" class="btn-close-modal" onclick="fecharModalDetalheMovimentacao()">&times;</button>
+            </div>
+            <div class="custom-modal-body" style="padding: 1.25rem;">
+                <div style="display: grid; grid-template-columns: 1fr; gap: 1rem;">
+                    <!-- Tipo de Movimentação (Badge grande) -->
+                    <div id="detalhe-tipo-badge" style="text-align: center; margin-bottom: 0.5rem;"></div>
+                    
+                    <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; display: block; text-transform: uppercase;">Produto</span>
+                        <span id="detalhe-produto-desc" style="font-weight: 700; font-size: 1.05rem; color: #0f172a; display: block; margin-top: 2px;"></span>
+                        <span id="detalhe-produto-cod" style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-top: 1px;"></span>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                        <div>
+                            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; display: block; text-transform: uppercase;">Quantidade</span>
+                            <span id="detalhe-qtd" style="font-weight: 700; font-size: 1.1rem;"></span>
+                        </div>
+                        <div>
+                            <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; display: block; text-transform: uppercase;">Data / Hora</span>
+                            <span id="detalhe-data" style="font-weight: 600; color: #334155;"></span>
+                        </div>
+                    </div>
+
+                    <!-- Campos de Entrada (NF / Fornecedor) -->
+                    <div id="detalhe-entrada-group" style="display: none; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.5rem;">
+                            <div>
+                                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; display: block; text-transform: uppercase;">Número da NF</span>
+                                <span id="detalhe-nf" style="font-weight: 700; color: #0f172a;"></span>
+                            </div>
+                            <div>
+                                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; display: block; text-transform: uppercase;">Fornecedor</span>
+                                <span id="detalhe-fornecedor" style="font-weight: 600; color: #334155;"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Campos de Saída (Destino) -->
+                    <div id="detalhe-saida-group" style="display: none; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; display: block; text-transform: uppercase;">Destino / Detalhes</span>
+                        <span id="detalhe-destino" style="font-weight: 600; color: #0f172a; display: block; margin-top: 2px;"></span>
+                    </div>
+
+                    <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; display: block; text-transform: uppercase;">Lançado por</span>
+                        <span id="detalhe-usuario" style="font-weight: 600; color: #334155;"></span>
+                    </div>
+
+                    <!-- XML Link -->
+                    <div id="detalhe-xml-container" style="margin-top: 0.5rem; text-align: center;"></div>
+                </div>
+            </div>
+            <div class="modal-footer" style="display: flex; justify-content: flex-end; padding: 0.75rem 1.25rem;">
+                <button type="button" class="btn-erp" onclick="fecharModalDetalheMovimentacao()">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação de Saída -->
+    <div id="confirmarSaidaModal" class="custom-modal" style="display: none; z-index: 11000;">
+        <div class="custom-modal-card" style="max-width: 360px; width: 90%; border-radius: 12px; padding: 1.5rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); background: #ffffff;">
+            <h3 style="font-family: 'Outfit'; font-weight: 700; font-size: 1.15rem; color: #0f172a; margin: 0 0 0.5rem 0;">Sair sem salvar?</h3>
+            <p style="font-family: 'Outfit'; font-size: 0.875rem; color: #475569; margin: 0 0 1.25rem 0; line-height: 1.4;">
+                O progresso da nota fiscal importada será perdido se você sair.
+            </p>
+            <div style="display: flex; justify-content: flex-end; gap: 0.5rem; width: 100%;">
+                <button type="button" class="btn-erp" onclick="fecharConfirmarSaidaModal()" style="height: 36px; padding: 0 1rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; cursor: pointer;">Cancelar</button>
+                <button type="button" class="btn-erp" id="btn-confirmar-saida-ok" style="height: 36px; padding: 0 1rem; border-radius: 6px; font-weight: 700; font-size: 0.85rem; background: #ef4444; border: 1px solid #ef4444; color: #ffffff; cursor: pointer;">Sair</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Container dos Toasts Minimalistas -->
     <div id="toastContainer"></div>
 {% endblock %}
@@ -969,8 +1166,25 @@ document.addEventListener('DOMContentLoaded', function() {
     const tabContents = document.querySelectorAll('.tab-content');
 
     tabButtons.forEach(btn => {
-        btn.addEventListener('click', function() {
+        btn.addEventListener('click', function(e) {
             const targetTab = this.getAttribute('data-tab');
+
+            // Check if there is active NF data in memory (tab-entrada) and warn user
+            if (activeNFData && targetTab !== 'tab-entrada') {
+                e.preventDefault();
+                solicitarConfirmacaoSaida(() => {
+                    tabButtons.forEach(b => b.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+
+                    btn.classList.add('active');
+                    document.getElementById(targetTab).classList.add('active');
+                    
+                    const url = new URL(window.location);
+                    url.searchParams.set('tab', targetTab);
+                    window.history.pushState({}, '', url);
+                });
+                return;
+            }
 
             tabButtons.forEach(b => b.classList.remove('active'));
             tabContents.forEach(c => c.classList.remove('active'));
@@ -1054,6 +1268,34 @@ document.addEventListener('DOMContentLoaded', function() {
     const btnScanSubmit = document.getElementById('btn-scan-submit');
 
     let activeNFData = null;
+    let pendingNavigationCallback = null;
+    window.solicitarConfirmacaoSaida = function(onConfirm) {
+        if (activeNFData) {
+            pendingNavigationCallback = onConfirm;
+            document.getElementById('confirmarSaidaModal').style.display = 'flex';
+        } else {
+            onConfirm();
+        }
+    };
+    window.fecharConfirmarSaidaModal = function() {
+        document.getElementById('confirmarSaidaModal').style.display = 'none';
+        pendingNavigationCallback = null;
+    };
+
+    const btnConfirmarSaidaOk = document.getElementById('btn-confirmar-saida-ok');
+    if (btnConfirmarSaidaOk) {
+        btnConfirmarSaidaOk.addEventListener('click', function() {
+            document.getElementById('confirmarSaidaModal').style.display = 'none';
+            if (pendingNavigationCallback) {
+                activeNFData = null;
+                document.getElementById('nf-details').style.display = 'none';
+                document.getElementById('xml-input-file').value = '';
+                document.getElementById('scan-identificador').value = '';
+                pendingNavigationCallback();
+                pendingNavigationCallback = null;
+            }
+        });
+    }
 
     if (dropzone) {
         dropzone.addEventListener('click', () => xmlInputFile.click());
@@ -1209,20 +1451,20 @@ document.addEventListener('DOMContentLoaded', function() {
             const precoCustoFmt = parseFloat(item.preco_custo).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
             row.innerHTML = `
-                <td style="font-weight: 700; color: #475569;">${item.codigo_xml}</td>
-                <td style="white-space: normal;">
-                    <div style="font-weight: 700; color: #0f172a;">${item.descricao}</div>
+                <td style="font-weight: 700; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.codigo_xml}">${item.codigo_xml}</td>
+                <td style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.descricao}">
+                    <div style="font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.descricao}</div>
                 </td>
-                <td style="font-weight: 600;">${item.unidade}</td>
-                <td style="font-weight: 700;">${item.quantidade}</td>
-                <td style="font-weight: 700;">${precoCustoFmt}</td>
-                <td id="status-cell-${index}">
+                <td style="font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${item.unidade}">${item.unidade}</td>
+                <td style="font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.quantidade}</td>
+                <td style="font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${precoCustoFmt}</td>
+                <td id="status-cell-${index}" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                     ${item.cadastrado 
                         ? `<span class="badge-status success"><i class="bi bi-check-circle-fill"></i> Cadastrado</span>` 
                         : `<span class="badge-status warning"><i class="bi bi-exclamation-circle-fill"></i> Pendente</span>`
                     }
                 </td>
-                <td style="text-align: center; padding-right: 1.25rem;" id="action-cell-${index}">
+                <td style="text-align: center; padding-right: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="action-cell-${index}">
                     ${item.cadastrado 
                         ? `<span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Disponível: ${item.estoque_atual} ${item.unidade}</span>` 
                         : `<button type="button" class="btn-register-quick" data-index="${index}">
@@ -1254,6 +1496,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         document.getElementById('nf-details').style.display = 'block';
         vincularEventosCadastroRapido();
+        initResizableXmlTable();
     }
 
     function vincularEventosCadastroRapido() {
@@ -1277,160 +1520,87 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function cadastrarProdutoInstantaneo(item, index) {
-        const formData = new FormData();
-        formData.append('codigo_xml', item.codigo_xml);
-        formData.append('descricao', item.descricao);
-        formData.append('unidade', item.unidade);
-        formData.append('preco_custo', item.preco_custo);
-        formData.append('fabricante', activeNFData.fornecedor || 'Importado NF');
+        activeNFData.itens[index].cadastrado = true;
+        activeNFData.itens[index].is_new = true;
 
-        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        const row = document.getElementById(`item-row-${index}`);
+        if (row) row.className = '';
 
-        fetch('{% url "cadastrar_produto_rapido" %}', {
-            method: 'POST',
-            body: formData,
-            headers: {
-                'X-CSRFToken': csrfToken
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                activeNFData.itens[index].cadastrado = true;
-                activeNFData.itens[index].produto_id = data.produto_id;
-                activeNFData.itens[index].estoque_atual = 0;
+        document.getElementById(`status-cell-${index}`).innerHTML = `
+            <span class="badge-status success"><i class="bi bi-check-circle-fill"></i> Cadastrado</span>
+        `;
+        document.getElementById(`action-cell-${index}`).innerHTML = `
+            <button type="button" class="btn-erp" onclick="desfazerCadastroProdutoInstantaneo(${index})" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                Desfazer
+            </button>
+        `;
 
-                const row = document.getElementById(`item-row-${index}`);
-                row.className = '';
-
-                document.getElementById(`status-cell-${index}`).innerHTML = `
-                    <span class="badge-status success"><i class="bi bi-check-circle-fill"></i> Cadastrado</span>
-                `;
-                document.getElementById(`action-cell-${index}`).innerHTML = `
-                    <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Disponível: 0 ${item.unidade}</span>
-                `;
-
-                const temNaoCadastradoRestante = activeNFData.itens.some(i => !i.cadastrado);
-                const alertBanner = document.getElementById('unregistered-alert');
-                if (alertBanner && !temNaoCadastradoRestante) {
-                    alertBanner.style.display = 'none';
-                }
-                const btnTodos = document.getElementById('btn-cadastrar-todos-rapido');
-                if (btnTodos && !temNaoCadastradoRestante) {
-                    btnTodos.style.display = 'none';
-                }
-
-                showToast(data.message, 'success');
-            } else {
-                showToast(data.message || 'Erro ao cadastrar produto.', 'error');
-            }
-        })
-        .catch(error => {
-            console.error(error);
-            showToast('Erro de conexão ao realizar cadastro rápido.', 'error');
-        });
+        atualizarAlertasNF();
+        showToast('Produto marcado para cadastro ao efetivar a entrada!', 'success');
     }
 
-    async function cadastrarTodosProdutosInstantaneo() {
-        const btn = document.getElementById('btn-cadastrar-todos-rapido');
-        if (!btn) return;
-        
-        const itensNaoCadastrados = [];
-        activeNFData.itens.forEach((item, index) => {
-            if (!item.cadastrado) {
-                itensNaoCadastrados.push({ item, index });
-            }
-        });
-        
-        if (itensNaoCadastrados.length === 0) {
-            showToast('Todos os produtos já estão cadastrados.', 'info');
-            return;
-        }
-        
-        btn.disabled = true;
-        const originalHTML = btn.innerHTML;
-        btn.innerHTML = `<div class="custom-spinner" style="width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #ffffff; border-radius: 50%; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 0.35rem;"></div> Cadastrando...`;
-        
-        let cadastradosComSucesso = 0;
-        let erros = 0;
-        
-        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-        
-        for (const { item, index } of itensNaoCadastrados) {
-            const formData = new FormData();
-            formData.append('codigo_xml', item.codigo_xml);
-            formData.append('descricao', item.descricao);
-            formData.append('unidade', item.unidade);
-            formData.append('preco_custo', item.preco_custo);
-            formData.append('fabricante', activeNFData.fornecedor || 'Importado NF');
-            
-            try {
-                const response = await fetch('{% url "cadastrar_produto_rapido" %}', {
-                    method: 'POST',
-                    body: formData,
-                    headers: {
-                        'X-CSRFToken': csrfToken
-                    }
-                });
-                const data = await response.json();
-                if (data.success) {
-                    activeNFData.itens[index].cadastrado = true;
-                    activeNFData.itens[index].produto_id = data.produto_id;
-                    activeNFData.itens[index].estoque_atual = 0;
-                    
-                    const row = document.getElementById(`item-row-${index}`);
-                    if (row) row.className = '';
-                    
-                    const statusCell = document.getElementById(`status-cell-${index}`);
-                    if (statusCell) {
-                        statusCell.innerHTML = `
-                            <span class="badge-status success"><i class="bi bi-check-circle-fill"></i> Cadastrado</span>
-                        `;
-                    }
-                    
-                    const actionCell = document.getElementById(`action-cell-${index}`);
-                    if (actionCell) {
-                        actionCell.innerHTML = `
-                            <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Disponível: 0 ${item.unidade}</span>
-                        `;
-                    }
-                    cadastradosComSucesso++;
-                } else {
-                    erros++;
-                    showToast(`Erro no item ${item.codigo_xml}: ${data.message}`, 'error');
-                }
-            } catch (err) {
-                console.error(err);
-                erros++;
-                showToast(`Erro de conexão ao cadastrar item ${item.codigo_xml}`, 'error');
-            }
-        }
-        
-        btn.disabled = false;
-        btn.innerHTML = originalHTML;
-        
+    window.desfazerCadastroProdutoInstantaneo = function(index) {
+        const item = activeNFData.itens[index];
+        activeNFData.itens[index].cadastrado = false;
+        activeNFData.itens[index].is_new = false;
+
+        const row = document.getElementById(`item-row-${index}`);
+        if (row) row.className = 'unregistered-row-bg';
+
+        document.getElementById(`status-cell-${index}`).innerHTML = `
+            <span class="badge-status warning"><i class="bi bi-exclamation-circle-fill"></i> Pendente</span>
+        `;
+        document.getElementById(`action-cell-${index}`).innerHTML = `
+            <button type="button" class="btn-register-quick" data-index="${index}">
+                 <i class="bi bi-plus-lg"></i> Cadastro Rápido
+            </button>
+        `;
+        vincularEventosCadastroRapido();
+        atualizarAlertasNF();
+        showToast('Cadastro desfeito.', 'info');
+    };
+
+    function atualizarAlertasNF() {
         const temNaoCadastradoRestante = activeNFData.itens.some(i => !i.cadastrado);
         const alertBanner = document.getElementById('unregistered-alert');
         if (alertBanner) {
             alertBanner.style.display = temNaoCadastradoRestante ? 'flex' : 'none';
         }
-        if (btn) {
-            btn.style.display = temNaoCadastradoRestante ? 'inline-flex' : 'none';
+        const btnTodos = document.getElementById('btn-cadastrar-todos-rapido');
+        if (btnTodos) {
+            btnTodos.style.display = temNaoCadastradoRestante ? 'inline-flex' : 'none';
         }
-        
-        if (cadastradosComSucesso > 0) {
-            showToast(`${cadastradosComSucesso} produto(s) cadastrado(s) com sucesso!`, 'success');
-        }
+    }
+
+    function cadastrarTodosProdutosInstantaneo() {
+        activeNFData.itens.forEach((item, index) => {
+            if (!item.cadastrado) {
+                activeNFData.itens[index].cadastrado = true;
+                activeNFData.itens[index].is_new = true;
+
+                const row = document.getElementById(`item-row-${index}`);
+                if (row) row.className = '';
+
+                document.getElementById(`status-cell-${index}`).innerHTML = `
+                    <span class="badge-status success"><i class="bi bi-check-circle-fill"></i> Cadastrado</span>
+                `;
+                document.getElementById(`action-cell-${index}`).innerHTML = `
+                    <button type="button" class="btn-erp" onclick="desfazerCadastroProdutoInstantaneo(${index})" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                        Desfazer
+                    </button>
+                `;
+            }
+        });
+        atualizarAlertasNF();
+        showToast('Todos os produtos marcados para cadastro ao efetivar a entrada!', 'success');
     }
 
     const btnCancelarEntrada = document.getElementById('btn-cancelar-entrada');
     if (btnCancelarEntrada) {
         btnCancelarEntrada.addEventListener('click', () => {
-            activeNFData = null;
-            document.getElementById('nf-details').style.display = 'none';
-            scanInput.value = '';
-            xmlInputFile.value = '';
-            showToast('Importação de Nota Fiscal cancelada.', 'info');
+            solicitarConfirmacaoSaida(() => {
+                showToast('Importação de Nota Fiscal cancelada.', 'info');
+            });
         });
     }
 
@@ -1454,11 +1624,18 @@ document.addEventListener('DOMContentLoaded', function() {
                     produto_id: i.produto_id,
                     quantidade: i.quantidade,
                     preco_custo: i.preco_custo,
-                    descricao: i.descricao
+                    descricao: i.descricao,
+                    is_new: i.is_new || false,
+                    codigo_xml: i.codigo_xml,
+                    unidade: i.unidade
                 }))
             };
 
             const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+            // Remove warning triggers before redirecting
+            const tempNFData = activeNFData;
+            activeNFData = null;
 
             fetch('{% url "confirmar_entrada" %}', {
                 method: 'POST',
@@ -1480,15 +1657,41 @@ document.addEventListener('DOMContentLoaded', function() {
                         window.location.href = '?tab=tab-historico&filtro_tempo=mes_atual';
                     }, 1000);
                 } else {
+                    activeNFData = tempNFData; // Restore warning state on error
                     showToast(data.message || 'Erro ao efetivar a entrada.', 'error');
                 }
             })
             .catch(error => {
+                activeNFData = tempNFData; // Restore warning state on error
                 console.error(error);
                 showToast('Erro de comunicação com o servidor.', 'error');
             });
         });
     }
+
+    // Interceptador geral de cliques em links para confirmar saída
+    document.addEventListener('click', function(e) {
+        const link = e.target.closest('a');
+        if (link && activeNFData) {
+            const href = link.getAttribute('href');
+            const target = link.getAttribute('target');
+            if (href && href !== '#' && !href.startsWith('javascript:') && target !== '_blank') {
+                e.preventDefault();
+                solicitarConfirmacaoSaida(() => {
+                    window.location.href = href;
+                });
+            }
+        }
+    }, true);
+
+    // Window closing or refreshing confirmation handler
+    window.addEventListener('beforeunload', function(e) {
+        if (activeNFData) {
+            e.preventDefault();
+            e.returnValue = 'Tem certeza que deseja sair? O progresso da nota fiscal atual será perdido.';
+            return e.returnValue;
+        }
+    });
 
 
     // ----------------------------------------------------
@@ -1910,6 +2113,146 @@ document.addEventListener('DOMContentLoaded', function() {
                 showToast('Erro de comunicação com o servidor.', 'error');
             });
         });
+    }
+});
+
+const availableXmls = [
+    {% for xml in xml_files %}
+        "{{ xml.name|escapejs }}",
+    {% endfor %}
+];
+
+function abrirModalDetalheMovimentacao(id, data, tipo, produtoDesc, produtoCod, qtd, unidade, numeroNF, fornecedor, destino, usuario) {
+    document.getElementById('detalhe-produto-desc').innerText = produtoDesc;
+    document.getElementById('detalhe-produto-cod').innerText = 'Código: ' + produtoCod;
+    document.getElementById('detalhe-data').innerText = data;
+    document.getElementById('detalhe-usuario').innerText = usuario;
+
+    const badgeContainer = document.getElementById('detalhe-tipo-badge');
+    const qtdEl = document.getElementById('detalhe-qtd');
+    
+    if (tipo === 'entrada') {
+        badgeContainer.innerHTML = '<span class="badge-type entrada" style="font-size: 1rem; padding: 0.5rem 1rem;"><i class="bi bi-arrow-down-left-circle"></i> Entrada</span>';
+        qtdEl.innerText = '+ ' + qtd + ' ' + unidade;
+        qtdEl.style.color = '#10b981';
+        
+        document.getElementById('detalhe-entrada-group').style.display = 'block';
+        document.getElementById('detalhe-saida-group').style.display = 'none';
+        
+        document.getElementById('detalhe-nf').innerText = numeroNF || '-';
+        document.getElementById('detalhe-fornecedor').innerText = fornecedor || '-';
+        
+        // Lookup XML
+        const xmlContainer = document.getElementById('detalhe-xml-container');
+        xmlContainer.innerHTML = '';
+        if (numeroNF) {
+            const cleanNF = numeroNF.trim();
+            const matchedXml = availableXmls.find(name => {
+                const nameLower = name.toLowerCase();
+                const nfLower = cleanNF.toLowerCase();
+                return nameLower.includes(nfLower);
+            });
+            
+            if (matchedXml) {
+                xmlContainer.innerHTML = `
+                    <a href="/movimentacao/download-xml/${encodeURIComponent(matchedXml)}/" class="btn-erp btn-erp-primary" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background-color: #ea580c; border-color: #ea580c; font-weight: 700; height: 40px; text-decoration: none; border-radius: 8px; color: #ffffff;">
+                        <i class="bi bi-filetype-xml"></i> Baixar XML Associado (${matchedXml})
+                    </a>
+                `;
+            } else {
+                xmlContainer.innerHTML = `
+                    <span style="color: #64748b; font-size: 0.82rem; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; background-color: #f8fafc; padding: 0.5rem 1rem; border-radius: 6px; border: 1px dashed #cbd5e1; width: 100%; justify-content: center; box-sizing: border-box;">
+                        <i class="bi bi-exclamation-triangle-fill" style="color: #eab308;"></i> Arquivo XML não localizado no servidor
+                    </span>
+                `;
+            }
+        }
+    } else {
+        badgeContainer.innerHTML = '<span class="badge-type saida" style="font-size: 1rem; padding: 0.5rem 1rem;"><i class="bi bi-arrow-up-right-circle"></i> Saída</span>';
+        qtdEl.innerText = '- ' + qtd + ' ' + unidade;
+        qtdEl.style.color = '#ef4444';
+        
+        document.getElementById('detalhe-entrada-group').style.display = 'none';
+        document.getElementById('detalhe-saida-group').style.display = 'block';
+        
+        document.getElementById('detalhe-destino').innerText = destino || '-';
+        document.getElementById('detalhe-xml-container').innerHTML = '';
+    }
+
+    document.getElementById('detalheMovimentacaoModal').style.display = 'flex';
+}
+
+function initResizableXmlTable() {
+    const table = document.getElementById('xml-items-table');
+    if (!table) return;
+
+    table.style.tableLayout = 'fixed';
+
+    const cols = table.querySelectorAll('thead th');
+    
+    cols.forEach(col => {
+        const minWidth = parseFloat(col.getAttribute('data-min-width')) || 50;
+        const currentWidth = col.offsetWidth;
+        
+        // Força a largura mínima caso a largura atual (ou calculada) seja menor que o mínimo do título
+        if (currentWidth < minWidth) {
+            col.style.width = minWidth + 'px';
+        } else {
+            col.style.width = currentWidth + 'px';
+        }
+        
+        if (col.nextElementSibling) {
+            if (col.querySelector('.resize-handle')) return;
+
+            const resizer = document.createElement('div');
+            resizer.classList.add('resize-handle');
+            col.appendChild(resizer);
+            
+            let startX, startWidth, minWidth;
+            
+            resizer.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                startX = e.pageX;
+                startWidth = parseFloat(col.style.width) || col.offsetWidth;
+                
+                minWidth = parseFloat(col.getAttribute('data-min-width')) || 50;
+                
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+                
+                resizer.classList.add('resizing');
+                document.body.style.cursor = 'col-resize';
+            });
+            
+            function onMouseMove(e) {
+                const width = startWidth + (e.pageX - startX);
+                if (width >= minWidth) {
+                    col.style.width = width + 'px';
+                } else {
+                    col.style.width = minWidth + 'px';
+                }
+            }
+            
+            function onMouseUp() {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                resizer.classList.remove('resizing');
+                document.body.style.cursor = '';
+            }
+        }
+    });
+}
+
+function fecharModalDetalheMovimentacao() {
+    document.getElementById('detalheMovimentacaoModal').style.display = 'none';
+}
+
+// Fechar modal ao clicar fora
+document.addEventListener('click', function(e) {
+    const modalDet = document.getElementById('detalheMovimentacaoModal');
+    if (modalDet && e.target === modalDet) {
+        fecharModalDetalheMovimentacao();
     }
 });
 </script>
