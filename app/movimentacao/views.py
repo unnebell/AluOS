@@ -71,13 +71,42 @@ def movimentacao(request):
                 data_inicio = inicio_mes
                 data_fim = hoje
 
+    busca_nf = request.GET.get('busca_nf', '').strip()
+    
     historico = Movimentacao.objects.all().select_related('produto', 'criado_por')
     if data_inicio:
         historico = historico.filter(created_at__gte=data_inicio)
     if data_fim:
         historico = historico.filter(created_at__lte=data_fim)
         
+    if busca_nf:
+        historico = historico.filter(
+            Q(numero_nf__icontains=busca_nf) | 
+            Q(fornecedor__icontains=busca_nf) |
+            Q(produto__descricao__icontains=busca_nf)
+        )
+        
     relatorios = RelatorioMovimentacao.objects.all().select_related('usuario')
+    
+    # Listar arquivos XML na pasta media/nfe_xml
+    nfe_dir = os.path.join('media', 'nfe_xml')
+    xml_files = []
+    if os.path.exists(nfe_dir):
+        for f_name in os.listdir(nfe_dir):
+            if f_name.endswith('.xml'):
+                caminho = os.path.join(nfe_dir, f_name)
+                try:
+                    stat = os.stat(caminho)
+                    dt_mod = timezone.make_aware(datetime.fromtimestamp(stat.st_mtime))
+                    xml_files.append({
+                        'name': f_name,
+                        'size_kb': round(stat.st_size / 1024, 1),
+                        'uploaded_at': dt_mod,
+                    })
+                except Exception:
+                    pass
+        xml_files.sort(key=lambda x: x['uploaded_at'], reverse=True)
+
     context = {
         'produtos': produtos,
         'historico': historico,
@@ -87,6 +116,8 @@ def movimentacao(request):
         'selected_mes': request.GET.get('mes', str(hoje.month)),
         'selected_ano': request.GET.get('ano', str(hoje.year)),
         'relatorios': relatorios,
+        'xml_files': xml_files,
+        'busca_nf': busca_nf,
     }
     return render(request, 'movimentacao/movimentacao.html', context)
 
@@ -185,6 +216,20 @@ def processar_xml_nf(request):
         chave_acesso = ""
         if infNfe is not None and 'Id' in infNfe.attrib:
             chave_acesso = infNfe.attrib['Id'].replace('NFe', '')
+
+        # Se foi upload de arquivo direto, salvar o XML com nome padronizado baseado no emitente e nº da NF
+        if 'xml_file' in request.FILES:
+            import re
+            clean_name = re.sub(r'[^a-zA-Z0-9]', '_', emitente_nome)
+            filename_used = f"{clean_name}_NF_{nNF}.xml"
+            nfe_dir = os.path.join('media', 'nfe_xml')
+            if not os.path.exists(nfe_dir):
+                os.makedirs(nfe_dir, exist_ok=True)
+            try:
+                with open(os.path.join(nfe_dir, filename_used), 'wb') as f:
+                    f.write(xml_content)
+            except Exception as e:
+                print(f"Erro ao salvar arquivo XML padronizado: {e}")
 
         # Verificar se já existe movimentação de entrada para esta NF + Fornecedor
         if nNF and nNF != "Desconhecido":
@@ -348,10 +393,37 @@ def confirmar_entrada(request):
                 for item in itens:
                     produto_id = item.get('produto_id')
                     quantidade = int(item.get('quantidade', 0))
+                    is_new = item.get('is_new', False)
 
-                    if not produto_id:
-                        erros.append(f"Produto '{item.get('descricao')}' precisa estar cadastrado antes de confirmar a entrada.")
-                        continue
+                    if is_new:
+                        codigo_xml = item.get('codigo_xml', '').strip()
+                        descricao_item = item.get('descricao', '').strip()
+                        unidade_item = item.get('unidade', 'un').strip()
+                        try:
+                            preco_custo_val = Decimal(str(item.get('preco_custo', 0)))
+                        except Exception:
+                            preco_custo_val = Decimal('0.00')
+                        preco_venda_val = (preco_custo_val * Decimal('2.5')).quantize(Decimal('0.01'))
+                        
+                        produto = Produto(
+                            id_fabricante=codigo_xml or None,
+                            fabricante=fornecedor or 'Importado NF',
+                            descricao=descricao_item,
+                            acabamento='Padrão',
+                            unidade=unidade_item,
+                            quantidade=0,
+                            preco_custo=preco_custo_val,
+                            preco_venda=preco_venda_val,
+                            formula_venda="custo * 2.5",
+                            criado_por=request.user,
+                            atualizado_por=request.user
+                        )
+                        produto.save()
+                        produto_id = produto.id
+                    else:
+                        if not produto_id:
+                            erros.append(f"Produto '{item.get('descricao')}' precisa estar cadastrado antes de confirmar a entrada.")
+                            continue
 
                     if quantidade <= 0:
                         continue
@@ -704,6 +776,7 @@ def ajustar_estoque_conferencia(request, pk):
             relatorio.ajustado = True
             relatorio.save()
             
+            
         return JsonResponse({
             'success': True,
             'message': 'Estoque conciliado e ajustado com sucesso no sistema!'
@@ -711,3 +784,25 @@ def ajustar_estoque_conferencia(request, pk):
         
     except Exception as e:
         return JsonResponse({'success': False, 'message': f'Erro ao processar ajuste: {str(e)}'}, status=500)
+
+
+@login_required(login_url='auth')
+def download_xml_nf(request, filename):
+    """
+    Permite o download seguro de um arquivo XML de nota fiscal armazenado na pasta media/nfe_xml.
+    """
+    nfe_dir = os.path.join('media', 'nfe_xml')
+    filepath = os.path.join(nfe_dir, filename)
+    
+    # Prevenir Directory Traversal / Path Injection
+    basename = os.path.basename(filepath)
+    safe_filepath = os.path.join(nfe_dir, basename)
+    
+    if os.path.exists(safe_filepath) and basename.endswith('.xml'):
+        from django.http import FileResponse
+        response = FileResponse(open(safe_filepath, 'rb'), content_type='application/xml')
+        response['Content-Disposition'] = f'attachment; filename="{basename}"'
+        return response
+    else:
+        from django.http import Http404
+        raise Http404("Arquivo não encontrado ou formato inválido.")

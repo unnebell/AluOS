@@ -11,4 +11,5 @@ urlpatterns = [
     path('relatorios/conferencia/', views.conferencia_estoque, name='conferencia_estoque'),
     path('relatorios/<int:pk>/', views.detalhe_relatorio, name='detalhe_relatorio'),
     path('relatorios/<int:pk>/ajustar/', views.ajustar_estoque_conferencia, name='ajustar_estoque_conferencia'),
+    path('download-xml/<str:filename>/', views.download_xml_nf, name='download_xml_nf'),
 ]
