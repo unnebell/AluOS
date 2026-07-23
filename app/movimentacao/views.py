@@ -1,6 +1,470 @@
+import os
+import xml.etree.ElementTree as ET
+from datetime import datetime
+from decimal import Decimal
+
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.db import transaction
+from django.db.models import Q
+from django.http import JsonResponse
+from django.shortcuts import render, get_object_or_404
+from django.utils import timezone
+
+from app.produtos.models import Produto, Movimentacao
+
+
+def strip_namespaces(el):
+    """
+    Remove namespaces de todos os elementos para facilitar a busca
+    usando tags simples como root.find('.//emit')
+    """
+    for elem in el.iter():
+        if '}' in elem.tag:
+            elem.tag = elem.tag.split('}', 1)[1]
+    return el
+
 
 @login_required(login_url='auth')
 def movimentacao(request):
-    return render(request, 'movimentacao/movimentacao.html')
+    # Carregar produtos cadastrados para o formulário de saída
+    produtos = Produto.objects.filter(ativo=True).order_by('descricao')
+    
+    # Filtro de data padrão (Mês Atual)
+    hoje = timezone.localtime(timezone.now())
+    inicio_mes = hoje.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    
+    filtro_tempo = request.GET.get('filtro_tempo', 'mes_atual')
+    data_inicio = inicio_mes
+    data_fim = hoje
+    
+    if filtro_tempo == 'hoje':
+        data_inicio = hoje.replace(hour=0, minute=0, second=0, microsecond=0)
+    elif filtro_tempo == 'semana':
+        # Começo da semana (segunda-feira)
+        dia_semana = hoje.weekday()
+        data_inicio = hoje - timezone.timedelta(days=dia_semana)
+        data_inicio = data_inicio.replace(hour=0, minute=0, second=0, microsecond=0)
+    elif filtro_tempo == 'mes_anterior':
+        # Mês anterior
+        primeiro_dia_mes = hoje.replace(day=1)
+        ultimo_dia_mes_anterior = primeiro_dia_mes - timezone.timedelta(days=1)
+        data_inicio = ultimo_dia_mes_anterior.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        data_fim = ultimo_dia_mes_anterior.replace(hour=23, minute=59, second=59, microsecond=999999)
+    elif filtro_tempo == 'todos':
+        data_inicio = None
+        data_fim = None
+    elif filtro_tempo == 'custom':
+        mes = request.GET.get('mes')
+        ano = request.GET.get('ano')
+        if mes and ano:
+            try:
+                data_inicio = datetime(int(ano), int(mes), 1)
+                if int(mes) == 12:
+                    data_fim = datetime(int(ano) + 1, 1, 1) - timezone.timedelta(seconds=1)
+                else:
+                    data_fim = datetime(int(ano), int(mes) + 1, 1) - timezone.timedelta(seconds=1)
+                data_inicio = timezone.make_aware(data_inicio)
+                data_fim = timezone.make_aware(data_fim)
+            except ValueError:
+                data_inicio = inicio_mes
+                data_fim = hoje
+
+    historico = Movimentacao.objects.all().select_related('produto', 'criado_por')
+    if data_inicio:
+        historico = historico.filter(created_at__gte=data_inicio)
+    if data_fim:
+        historico = historico.filter(created_at__lte=data_fim)
+        
+    context = {
+        'produtos': produtos,
+        'historico': historico,
+        'filtro_tempo': filtro_tempo,
+        'mes_atual': hoje.month,
+        'ano_atual': hoje.year,
+        'selected_mes': request.GET.get('mes', str(hoje.month)),
+        'selected_ano': request.GET.get('ano', str(hoje.year)),
+    }
+    return render(request, 'movimentacao/movimentacao.html', context)
+
+
+@login_required(login_url='auth')
+def processar_xml_nf(request):
+    """
+    Processa um arquivo XML de NF-e enviado diretamente por upload
+    ou busca por chave/número de NF na pasta local 'media/nfe_xml/'.
+    """
+    xml_content = None
+    filename_used = ""
+
+    if request.method == 'POST':
+        # 1. Caso seja upload direto de arquivo XML
+        if 'xml_file' in request.FILES:
+            xml_file = request.FILES['xml_file']
+            xml_content = xml_file.read()
+            filename_used = xml_file.name
+        else:
+            # 2. Caso seja busca por número/chave de acesso
+            identificador = request.POST.get('identificador', '').strip()
+            if not identificador:
+                return JsonResponse({'success': False, 'message': 'Nenhum arquivo enviado ou identificador informado.'}, status=400)
+            
+            # Pasta onde os XMLs reais devem estar localizados
+            nfe_dir = os.path.join('media', 'nfe_xml')
+            if not os.path.exists(nfe_dir):
+                os.makedirs(nfe_dir, exist_ok=True)
+            
+            # Procurar arquivo com o nome exato
+            caminhos_busca = [
+                os.path.join(nfe_dir, f"{identificador}.xml"),
+                os.path.join(nfe_dir, f"{identificador}"),
+            ]
+            
+            # Se for chave de acesso, pode ter espaços ou traços, limpa-se
+            identificador_limpo = identificador.replace(" ", "").replace("-", "")
+            caminhos_busca.append(os.path.join(nfe_dir, f"{identificador_limpo}.xml"))
+            
+            # Procurar também por número da nota dentro da pasta
+            encontrado = False
+            for caminho in caminhos_busca:
+                if os.path.exists(caminho):
+                    with open(caminho, 'rb') as f:
+                        xml_content = f.read()
+                        filename_used = os.path.basename(caminho)
+                        encontrado = True
+                        break
+            
+            if not encontrado:
+                # Tentar listagem de diretório para encontrar nota terminando/contendo o número
+                for f_name in os.listdir(nfe_dir):
+                    if f_name.endswith('.xml') and (identificador in f_name or identificador_limpo in f_name):
+                        caminho = os.path.join(nfe_dir, f_name)
+                        with open(caminho, 'rb') as f:
+                            xml_content = f.read()
+                            filename_used = f_name
+                            encontrado = True
+                            break
+            
+            if not encontrado:
+                return JsonResponse({
+                    'success': False, 
+                    'message': f'Arquivo XML para a nota/chave "{identificador}" não foi encontrado no servidor na pasta "media/nfe_xml/". Faça o upload do arquivo diretamente.'
+                }, status=404)
+
+    if not xml_content:
+        return JsonResponse({'success': False, 'message': 'Nenhum XML fornecido.'}, status=400)
+
+    try:
+        root = ET.fromstring(xml_content)
+        root = strip_namespaces(root)
+
+        # Extrair cabeçalho e dados do emitente
+        nNF = root.find('.//ide/nNF')
+        nNF = nNF.text if nNF is not None else "Desconhecido"
+
+        dhEmi = root.find('.//ide/dhEmi')
+        if dhEmi is not None:
+            data_nf = dhEmi.text[:10]  # Pega YYYY-MM-DD
+        else:
+            data_nf = timezone.localdate().strftime('%Y-%m-%d')
+
+        emitente_nome = root.find('.//emit/xNome')
+        emitente_nome = emitente_nome.text if emitente_nome is not None else "Fornecedor Não Identificado"
+        
+        emitente_cnpj = root.find('.//emit/CNPJ')
+        emitente_cnpj = emitente_cnpj.text if emitente_cnpj is not None else ""
+
+        valor_total_el = root.find('.//total/ICMSTot/vNF')
+        valor_total = float(valor_total_el.text) if valor_total_el is not None else 0.0
+
+        # Chave de acesso (geralmente no infNfe Id="NFe352...")
+        infNfe = root.find('.//infNfe')
+        chave_acesso = ""
+        if infNfe is not None and 'Id' in infNfe.attrib:
+            chave_acesso = infNfe.attrib['Id'].replace('NFe', '')
+
+        # Processar itens
+        itens = []
+        elementos_det = root.findall('.//det')
+        for det in elementos_det:
+            prod_el = det.find('prod')
+            if prod_el is None:
+                continue
+
+            cProd = prod_el.find('cProd')
+            cProd = cProd.text if cProd is not None else ""
+            
+            xProd = prod_el.find('xProd')
+            xProd = xProd.text if xProd is not None else ""
+
+            uCom = prod_el.find('uCom')
+            uCom = uCom.text if uCom is not None else "un"
+
+            qCom = prod_el.find('qCom')
+            qCom = float(qCom.text) if qCom is not None else 0.0
+
+            vUnCom = prod_el.find('vUnCom')
+            vUnCom = float(vUnCom.text) if vUnCom is not None else 0.0
+
+            # Verificar se já existe no banco
+            # Busca prioritária por id_fabricante
+            produto_banco = None
+            if cProd:
+                produto_banco = Produto.objects.filter(id_fabricante=cProd, ativo=True).first()
+            if not produto_banco and xProd:
+                produto_banco = Produto.objects.filter(descricao__iexact=xProd, ativo=True).first()
+
+            itens.append({
+                'codigo_xml': cProd,
+                'descricao': xProd,
+                'unidade': uCom,
+                'quantidade': qCom,
+                'preco_custo': vUnCom,
+                'cadastrado': produto_banco is not None,
+                'produto_id': produto_banco.id if produto_banco else None,
+                'estoque_atual': produto_banco.quantidade if produto_banco else 0,
+            })
+
+        return JsonResponse({
+            'success': True,
+            'filename': filename_used,
+            'numero_nf': nNF,
+            'data_nf': data_nf,
+            'fornecedor': emitente_nome,
+            'cnpj': emitente_cnpj,
+            'valor_total': valor_total,
+            'chave_acesso': chave_acesso,
+            'itens': itens
+        })
+
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'Erro ao ler XML: {str(e)}'}, status=400)
+
+
+@login_required(login_url='auth')
+def cadastrar_produto_rapido(request):
+    """
+    Cadastra um produto de forma rápida (1 clique) a partir dos dados da NF.
+    """
+    if request.method == 'POST':
+        if not request.user.has_perm('produtos.pode_criar_produto'):
+            return JsonResponse({'success': False, 'message': 'Sem permissão para cadastrar produtos.'}, status=403)
+
+        id_fabricante = request.POST.get('codigo_xml', '').strip()
+        descricao = request.POST.get('descricao', '').strip()
+        unidade = request.POST.get('unidade', 'un').strip()
+        preco_custo_str = request.POST.get('preco_custo', '0')
+        
+        # Como é cadastro rápido, inferimos alguns padrões ou usamos vazios
+        fabricante = request.POST.get('fabricante', '').strip() or 'Importado NF'
+        acabamento = request.POST.get('acabamento', '').strip() or 'Padrão'
+        
+        try:
+            preco_custo = Decimal(preco_custo_str.replace(',', '.'))
+        except Exception:
+            preco_custo = Decimal('0.00')
+
+        # Regra de margem simples ou fórmula de venda padrão
+        preco_venda = preco_custo * Decimal('2.5')
+
+        produto = Produto(
+            id_fabricante=id_fabricante or None,
+            fabricante=fabricante,
+            descricao=descricao,
+            acabamento=acabamento,
+            unidade=unidade,
+            quantidade=0,  # Começa com zero, a entrada efetiva adicionará depois
+            preco_custo=preco_custo,
+            preco_venda=preco_venda,
+            formula_venda="custo * 2.5",
+            criado_por=request.user,
+            atualizado_por=request.user
+        )
+
+        try:
+            with transaction.atomic():
+                produto.save()
+            return JsonResponse({
+                'success': True,
+                'message': f'Produto "{descricao}" cadastrado com sucesso!',
+                'produto_id': produto.id
+            })
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'Erro ao salvar produto: {str(e)}'}, status=400)
+
+    return JsonResponse({'success': False, 'message': 'Método inválido.'}, status=405)
+
+
+@login_required(login_url='auth')
+def confirmar_entrada(request):
+    """
+    Confirma o recebimento físico e adiciona as quantidades ao estoque.
+    """
+    if request.method == 'POST':
+        import json
+        try:
+            data = json.loads(request.body)
+        except Exception:
+            return JsonResponse({'success': False, 'message': 'Corpo da requisição inválido.'}, status=400)
+
+        numero_nf = data.get('numero_nf')
+        fornecedor = data.get('fornecedor')
+        data_nf_str = data.get('data_nf')
+        valor_total = data.get('valor_total', 0)
+        itens = data.get('itens', [])
+
+        if not itens:
+            return JsonResponse({'success': False, 'message': 'A nota fiscal não contém itens para entrada.'}, status=400)
+
+        try:
+            data_nf = datetime.strptime(data_nf_str, '%Y-%m-%d').date() if data_nf_str else timezone.localdate()
+        except ValueError:
+            data_nf = timezone.localdate()
+
+        erros = []
+        movimentacoes_criadas = []
+
+        try:
+            with transaction.atomic():
+                for item in itens:
+                    produto_id = item.get('produto_id')
+                    quantidade = int(item.get('quantidade', 0))
+
+                    if not produto_id:
+                        erros.append(f"Produto '{item.get('descricao')}' precisa estar cadastrado antes de confirmar a entrada.")
+                        continue
+
+                    if quantidade <= 0:
+                        continue
+
+                    # Obter produto do banco
+                    produto = Produto.objects.select_for_update().get(id=produto_id)
+                    
+                    # Criar registro de Movimentação
+                    mov = Movimentacao(
+                        produto=produto,
+                        tipo='entrada',
+                        quantidade=quantidade,
+                        criado_por=request.user,
+                        numero_nf=numero_nf,
+                        fornecedor=fornecedor,
+                        data_nf=data_nf,
+                        data_contabil=timezone.localdate(),
+                        data_lancamento=timezone.localdate(),
+                        valor=Decimal(str(item.get('preco_custo', 0))) * quantidade
+                    )
+                    mov.save()  # O save já atualiza a quantidade do produto e salva
+                    movimentacoes_criadas.append(mov)
+
+            if erros:
+                return JsonResponse({'success': False, 'message': '; '.join(erros)}, status=400)
+
+            return JsonResponse({
+                'success': True,
+                'message': f'Entrada da NF {numero_nf} realizada com sucesso! {len(movimentacoes_criadas)} itens atualizados.'
+            })
+
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'Erro ao processar entrada: {str(e)}'}, status=500)
+
+    return JsonResponse({'success': False, 'message': 'Método inválido.'}, status=405)
+@login_required(login_url='auth')
+def registrar_saida(request):
+    """
+    Registra saídas físicas manuais de múltiplos produtos/serviços de estoque.
+    """
+    if request.method == 'POST':
+        import json
+        try:
+            # Tenta carregar JSON ou fallback para POST tradicional
+            if request.content_type == 'application/json':
+                data = json.loads(request.body)
+            else:
+                data = request.POST
+        except Exception:
+            return JsonResponse({'success': False, 'message': 'Corpo da requisição inválido.'}, status=400)
+
+        sr_a = data.get('sr_a', '').strip()
+        obra = data.get('obra', '').strip()
+        endereco = data.get('endereco', '').strip()
+        ordem_servico = data.get('ordem_servico', '').strip()
+        data_saida_str = data.get('data_saida')
+        itens = data.get('itens', [])
+
+        if not sr_a or not obra:
+            return JsonResponse({'success': False, 'message': 'Preencha os campos obrigatórios: Sr(a) e Obra.'}, status=400)
+
+        if not itens:
+            return JsonResponse({'success': False, 'message': 'Adicione pelo menos um item para registrar a saída.'}, status=400)
+
+        try:
+            data_saida = datetime.strptime(data_saida_str, '%Y-%m-%d').date() if data_saida_str else timezone.localdate()
+        except ValueError:
+            data_saida = timezone.localdate()
+
+        destino_completo = f"Obra: {obra} | Sr(a): {sr_a}"
+        if endereco:
+            destino_completo += f" | End: {endereco}"
+        if ordem_servico:
+            destino_completo += f" | OS: {ordem_servico}"
+
+        erros = []
+        movimentacoes_efetuadas = []
+
+        try:
+            with transaction.atomic():
+                for index, item in enumerate(itens):
+                    tipo = item.get('tipo', 'produto')
+                    quantidade = int(item.get('quantidade', 0))
+                    
+                    if quantidade <= 0:
+                        erros.append(f"Item #{index+1}: A quantidade deve ser maior que zero.")
+                        continue
+
+                    if tipo == 'produto':
+                        produto_id = item.get('produto_id')
+                        if not produto_id:
+                            erros.append(f"Item #{index+1}: Produto não selecionado.")
+                            continue
+
+                        try:
+                            produto = Produto.objects.select_for_update().get(id=produto_id)
+                        except Produto.DoesNotExist:
+                            erros.append(f"Item #{index+1}: Produto ID {produto_id} não encontrado.")
+                            continue
+
+                        if produto.quantidade < quantidade:
+                            erros.append(f"Item #{index+1}: Saldo insuficiente para '{produto.descricao}' (Disponível: {produto.quantidade} {produto.unidade}).")
+                            continue
+
+                        # Registrar movimentação real de estoque
+                        mov = Movimentacao(
+                            produto=produto,
+                            tipo='saida',
+                            quantidade=quantidade,
+                            criado_por=request.user,
+                            data_saida=data_saida,
+                            destino=destino_completo
+                        )
+                        mov.save()
+                        movimentacoes_efetuadas.append(f"{quantidade} {produto.unidade} de {produto.descricao}")
+
+            if erros:
+                return JsonResponse({'success': False, 'message': ' | '.join(erros)}, status=400)
+
+            return JsonResponse({
+                'success': True,
+                'message': f'Saída registrada com sucesso para {len(movimentacoes_efetuadas)} produtos!',
+                'document_data': {
+                    'sr_a': sr_a,
+                    'obra': obra,
+                    'endereco': endereco,
+                    'ordem_servico': ordem_servico,
+                    'data_saida': data_saida.strftime('%d/%m/%Y'),
+                    'itens': itens
+                }
+            })
+
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'Erro ao processar saída: {str(e)}'}, status=500)
+
+    return JsonResponse({'success': False, 'message': 'Método inválido.'}, status=405)
