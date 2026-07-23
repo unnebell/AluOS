@@ -1,0 +1,648 @@
+/* Estilização Premium para o módulo de Movimentação do ERP AluOS */
+
+/* Abas (Tabs) */
+.tab-container {
+    display: flex;
+    border-bottom: 2px solid var(--border-color);
+    margin-bottom: 1.5rem;
+    gap: 1.5rem;
+}
+
+.tab-btn {
+    background: none;
+    border: none;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    padding: 0.75rem 0.25rem;
+    cursor: pointer;
+    position: relative;
+    transition: color 0.2s ease;
+    outline: none;
+}
+
+.tab-btn:hover {
+    color: var(--text-main);
+}
+
+.tab-btn.active {
+    color: var(--text-main);
+}
+
+.tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background-color: var(--text-main);
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+    animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Painel de Filtros e Histórico */
+.filter-panel {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.filter-group {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.btn-filter {
+    background-color: #ffffff;
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-filter:hover {
+    border-color: #94a3b8;
+    color: var(--text-main);
+    background-color: #f8fafc;
+}
+
+.btn-filter.active {
+    background-color: var(--text-main);
+    color: #ffffff;
+    border-color: var(--text-main);
+}
+
+/* Custom Month / Year inputs inside filters */
+.custom-date-inputs {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.select-custom-filter {
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background-color: #ffffff;
+    outline: none;
+    color: var(--text-main);
+}
+
+.select-custom-filter:focus {
+    border-color: #94a3b8;
+}
+
+.btn-submit-filter {
+    background-color: var(--text-main);
+    color: #ffffff;
+    border: none;
+    padding: 0.5rem 0.85rem;
+    border-radius: 6px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+}
+
+.btn-submit-filter:hover {
+    opacity: 0.9;
+}
+
+/* Seção de upload de XML e leitura de Chave */
+.input-nf-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .input-nf-section {
+        grid-template-columns: 1fr;
+    }
+}
+
+.nf-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 180px;
+}
+
+.nf-card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.nf-card-subtitle {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+}
+
+/* Drag and Drop Zone */
+.xml-dropzone {
+    border: 2px dashed var(--border-color);
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background-color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.xml-dropzone:hover, .xml-dropzone.dragover {
+    border-color: var(--text-main);
+    background-color: #f1f5f9;
+}
+
+.xml-dropzone i {
+    font-size: 1.8rem;
+    color: var(--text-muted);
+}
+
+.xml-dropzone-text {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.xml-dropzone-subtext {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+/* Input text scan group */
+.scan-group {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.scan-input {
+    flex-grow: 1;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 500;
+    outline: none;
+    color: var(--text-main);
+    transition: border-color 0.2s;
+}
+
+.scan-input:focus {
+    border-color: #94a3b8;
+}
+
+.btn-scan-submit {
+    background-color: var(--text-main);
+    color: #ffffff;
+    border: 1px solid var(--text-main);
+    border-radius: 8px;
+    padding: 0 1.25rem;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+}
+
+.btn-scan-submit:hover {
+    opacity: 0.9;
+}
+
+/* Layout dos Detalhes da Nota Fiscal carregada */
+.nf-details-wrapper {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    animation: fadeIn 0.3s ease-out;
+}
+
+.nf-details-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.nf-details-title-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.nf-details-number {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.nf-details-supplier {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-top: 0.2rem;
+}
+
+.nf-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 1rem;
+    width: 100%;
+    margin-bottom: 1.25rem;
+}
+
+.nf-meta-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.nf-meta-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.nf-meta-value {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-top: 0.15rem;
+}
+
+/* Tabela Elegante de Itens da NF */
+.nf-items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1.5rem;
+}
+
+.nf-items-table th {
+    background-color: #f8fafc;
+    border-bottom: 2px solid var(--border-color);
+    padding: 0.75rem 1rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    text-align: left;
+}
+
+.nf-items-table td {
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.85rem;
+    color: var(--text-main);
+    vertical-align: middle;
+}
+
+.nf-item-row.unregistered {
+    background-color: #fffbeb; /* Fundo levemente amarelado para itens pendentes */
+}
+
+/* Badges e Botões de Ação na Tabela */
+.badge-status {
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.badge-status.success {
+    background-color: #ecfdf5;
+    color: #10b981;
+    border: 1px solid #a7f3d0;
+}
+
+.badge-status.warning {
+    background-color: #fff7ed;
+    color: #f97316;
+    border: 1px solid #ffedd5;
+}
+
+.btn-register-quick {
+    background-color: #ffffff;
+    border: 1px solid #f97316;
+    color: #f97316;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.btn-register-quick:hover {
+    background-color: #f97316;
+    color: #ffffff;
+}
+
+/* Botão Efetivar Entrada */
+.actions-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    border-top: 1px solid var(--border-color);
+    padding-top: 1.25rem;
+}
+
+.btn-action-primary {
+    background-color: var(--text-main);
+    color: #ffffff;
+    border: 1px solid var(--text-main);
+    border-radius: 8px;
+    padding: 0.65rem 1.5rem;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-action-primary:hover {
+    opacity: 0.9;
+}
+
+.btn-action-secondary {
+    background-color: #ffffff;
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    border-radius: 8px;
+    padding: 0.65rem 1.5rem;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+}
+
+.btn-action-secondary:hover {
+    border-color: #94a3b8;
+    color: var(--text-main);
+}
+
+/* Seção de Cadastro Manual ou Pendente Geral */
+.unregistered-alert-banner {
+    background-color: #fffbeb;
+    border: 1px solid #fef3c7;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #b45309;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.unregistered-alert-banner i {
+    font-size: 1.2rem;
+}
+
+/* Histórico de Movimentações */
+.history-table-container {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.history-table th {
+    background-color: #f8fafc;
+    border-bottom: 2px solid var(--border-color);
+    padding: 0.85rem 1.25rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    text-align: left;
+}
+
+.history-table td {
+    padding: 0.95rem 1.25rem;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.875rem;
+    color: var(--text-main);
+    vertical-align: middle;
+}
+
+.badge-type {
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.badge-type.entrada {
+    background-color: #ecfdf5;
+    color: #10b981;
+}
+
+.badge-type.saida {
+    background-color: #fef2f2;
+    color: #ef4444;
+}
+
+/* Formulário de Saída */
+.saida-form-container {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 2rem;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.saida-form-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 0.5rem;
+}
+
+.saida-form-subtitle {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+}
+
+.form-group {
+    margin-bottom: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.form-group label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.form-control {
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.875rem;
+    outline: none;
+    color: var(--text-main);
+    background-color: #ffffff;
+    transition: border-color 0.2s;
+}
+
+.form-control:focus {
+    border-color: #94a3b8;
+}
+
+/* Auto-complete e sugestões */
+.select-product-wrapper {
+    position: relative;
+}
+
+/* Toast custom */
+#toastContainer {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 11000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+}
+
+.unregistered-row-bg {
+    background-color: #fffbeb !important;
+}
+
+.unregistered-row-bg:hover {
+    background-color: #fef3c7 !important;
+}
+
+/* Estilos de Impressão da Nota de Entrega */
+@media print {
+    body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    /* Ocultar elementos de navegação e telas de sistema na impressão */
+    .sidebar,
+    .main-content > *:not(#printable-nota-entrega),
+    .produtos-header-section,
+    .tab-container,
+    .tab-content,
+    nav,
+    form,
+    #toastContainer {
+        display: none !important;
+    }
+
+    #printable-nota-entrega {
+        display: flex !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: #ffffff !important;
+        padding: 15px !important;
+        box-sizing: border-box;
+        gap: 4% !important;
+    }
+
+    .print-via {
+        width: 48% !important;
+        height: 100% !important;
+        border: 1px solid #000000 !important;
+        padding: 12px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        box-sizing: border-box;
+    }
+}
