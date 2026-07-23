@@ -1,0 +1,522 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório de Movimentação - {{ relatorio.get_tipo_periodo_display }} - AluOS</title>
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            margin: 0;
+            padding: 2rem;
+            line-height: 1.4;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .company-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .company-details h1 {
+            font-size: 1.45rem;
+            font-weight: 800;
+            margin: 0;
+            color: #1e293b;
+            letter-spacing: -0.5px;
+        }
+
+        .company-details p {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin: 4px 0 0 0;
+            font-weight: 500;
+        }
+
+        .report-meta {
+            text-align: right;
+        }
+
+        .report-title {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: -0.3px;
+        }
+
+        .meta-line {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin: 3px 0;
+        }
+
+        .meta-value {
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .actions-bar {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 1.5rem;
+            gap: 10px;
+        }
+
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #334155;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-action:hover {
+            background-color: #f1f5f9;
+            border-color: #94a3b8;
+            color: #0f172a;
+        }
+
+        .btn-print {
+            background-color: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
+        }
+
+        .btn-print:hover {
+            background-color: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
+
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+            text-align: left;
+            margin-bottom: 1.5rem;
+        }
+
+        .report-table th {
+            background-color: #f1f5f9;
+            color: #475569;
+            font-weight: 700;
+            padding: 0.75rem 0.5rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .report-table td {
+            padding: 0.75rem 0.5rem;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+        }
+
+        .report-table tr:hover {
+            background-color: #f8fafc;
+        }
+
+        .badge-status {
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .number-col {
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .variation-col {
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .variation-positive {
+            color: #10b981;
+        }
+
+        .variation-negative {
+            color: #ef4444;
+        }
+
+        .variation-neutral {
+            color: #64748b;
+        }
+
+        @media print {
+            body {
+                background-color: #ffffff;
+                padding: 0;
+            }
+
+            .container {
+                border: none;
+                box-shadow: none;
+                padding: 0;
+                max-width: 100%;
+            }
+
+            .actions-bar {
+                display: none;
+            }
+
+            .report-table th {
+                background-color: #f1f5f9 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+        #toastContainer {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 9999;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    {% csrf_token %}
+
+    <div class="container">
+        <!-- Barra de Ações -->
+        <div class="actions-bar" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; background-color: #f1f5f9; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1;">
+            <!-- Opção de Filtrar Apenas Movimentados -->
+            <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; color: #334155; cursor: pointer; user-select: none;">
+                <input type="checkbox" id="toggle-movimentados" style="width: 16px; height: 16px; accent-color: #3b82f6; cursor: pointer;">
+                Mostrar apenas itens movimentados (com entradas ou saídas no período)
+            </label>
+            <div style="display: flex; gap: 10px;">
+                {% if relatorio.tipo_periodo == 'manual' %}
+                    {% if relatorio.ajustado %}
+                        <span class="btn-action" style="background-color: #d1fae5; color: #065f46; border-color: #a7f3d0; cursor: default; font-weight: 700; border-radius: 6px;">
+                            <i class="bi bi-check2-all"></i> Estoque Conciliado
+                        </span>
+                    {% else %}
+                        <button type="button" id="btn-ajustar-estoque" class="btn-action" style="background-color: #f59e0b; border-color: #f59e0b; font-weight: 700; color: white; padding: 0.4rem 0.85rem; border-radius: 6px; cursor: pointer;">
+                            <i class="bi bi-arrow-repeat"></i> Ajustar Estoque no Sistema
+                        </button>
+                    {% endif %}
+                {% endif %}
+                <a href="javascript:window.close();" class="btn-action" style="padding: 0.4rem 0.85rem; border-radius: 6px;">
+                    <i class="bi bi-x-lg"></i> Fechar Aba
+                </a>
+                <button onclick="window.print();" class="btn-action btn-print" style="padding: 0.4rem 0.85rem; border-radius: 6px;">
+                    <i class="bi bi-printer"></i> Imprimir Relatório
+                </button>
+            </div>
+        </div>
+
+        <!-- Cabeçalho -->
+        <div class="header">
+            <div class="company-info">
+                <!-- Logo Ebbel -->
+                <img src="{% static 'movimentacao/logo.png' %}" alt="Logo EBBEL" style="height: 60px; width: auto; display: block;">
+                <div class="company-details">
+                    <h1>ESQUADRIAS E BOX BELEM LTDA</h1>
+                    <p>Relatório de Auditoria e Comparação de Movimentação de Estoque</p>
+                </div>
+            </div>
+            
+            <div class="report-meta">
+                {% if relatorio.tipo_periodo == 'manual' %}
+                    <div class="report-title">CONFERÊNCIA DE ESTOQUE</div>
+                    <div style="font-size: 0.95rem; font-weight: 700; color: #10b981; margin: 4px 0;">
+                        Manual (Auditoria Física)
+                    </div>
+                {% else %}
+                    <div class="report-title">RELATÓRIO {{ relatorio.get_tipo_periodo_display }}</div>
+                    <div style="font-size: 0.95rem; font-weight: 700; color: #1e293b; margin: 4px 0;">
+                        Período: {{ relatorio.data_inicio|date:"d/m/Y" }} - {{ relatorio.data_fim|date:"d/m/Y" }}
+                    </div>
+                {% endif %}
+                <div class="meta-line">Executado em: <span class="meta-value">{{ relatorio.created_at|date:"d/m/Y H:i" }}</span></div>
+                <div class="meta-line">Usuário: <span class="meta-value">{{ relatorio.usuario.username|default:"Sistema" }}</span></div>
+            </div>
+        </div>
+
+        <!-- Tabela Comparativa -->
+        <table class="report-table">
+            <thead>
+                {% if relatorio.tipo_periodo == 'manual' %}
+                    <tr>
+                        <th style="width: 35px; text-align: center;">ORD</th>
+                        <th style="width: 80px; text-align: center;">CÓDIGO</th>
+                        <th>ITEM / DESCRIÇÃO</th>
+                        <th style="width: 45px; text-align: center;">UND</th>
+                        <th style="width: 100px; text-align: center;">QTD SISTEMA</th>
+                        <th style="width: 100px; text-align: center;">QTD FÍSICA</th>
+                        <th style="width: 85px; text-align: center;">DIFERENÇA</th>
+                        <th>ITEM QUE SAIU / OBSERVAÇÕES</th>
+                        <th class="no-print" style="width: 260px; text-align: center;">CONCILIAÇÃO</th>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <th style="width: 35px; text-align: center;">ORD</th>
+                        <th style="width: 80px; text-align: center;">CÓDIGO</th>
+                        <th>ITEM / DESCRIÇÃO</th>
+                        <th style="width: 45px; text-align: center;">UND</th>
+                        <th style="width: 85px; text-align: center;">ESTOQUE INICIAL</th>
+                        <th style="width: 75px; text-align: center;">ENTRADAS (+)</th>
+                        <th style="width: 75px; text-align: center;">SAÍDAS (-)</th>
+                        <th style="width: 75px; text-align: center;">VARIAÇÃO</th>
+                        <th style="width: 85px; text-align: center;">ESTOQUE ATUAL</th>
+                        <th style="width: 75px; text-align: center;">GIRO (%)</th>
+                        <th style="width: 140px; text-align: center;">STATUS DO ITEM</th>
+                    </tr>
+                {% endif %}
+            </thead>
+            <tbody>
+                {% if itens %}
+                    {% for item in itens %}
+                        <tr class="item-row">
+                            <td class="number-col">{{ forloop.counter|stringformat:"02d" }}</td>
+                            <td style="text-align: center; color: #64748b; font-family: monospace;">{{ item.codigo }}</td>
+                            <td style="font-weight: 600; text-transform: uppercase;">{{ item.descricao }}</td>
+                            <td style="text-align: center; font-weight: 500;">{{ item.unidade }}</td>
+                            
+                            {% if relatorio.tipo_periodo == 'manual' %}
+                                <td class="number-col">{{ item.qtd_sistema }}</td>
+                                <td class="number-col" style="font-weight: 700;">{{ item.qtd_fisica|default:"-" }}</td>
+                                <td class="variation-col {% if item.diferenca > 0 %}variation-positive{% elif item.diferenca < 0 %}variation-negative{% else %}variation-neutral{% endif %}">
+                                    {% if item.diferenca > 0 %}+ {{ item.diferenca }}{% elif item.diferenca < 0 %}- {{ item.diferenca|stringformat:"d"|slice:"1:" }}{% else %}0{% endif %}
+                                </td>
+                                <td style="font-weight: 500; font-size: 0.8rem; text-transform: uppercase; color: #475569;">{{ item.item_saiu|default:"-" }}</td>
+                                <td class="no-print" style="text-align: center;" data-produto-id="{{ item.id }}">
+                                    {% if relatorio.ajustado %}
+                                        <span style="color: #10b981; font-weight: 700;"><i class="bi bi-check2-all"></i> Ajustado</span>
+                                    {% else %}
+                                        {% if item.diferenca != 0 %}
+                                            <div style="display: inline-flex; flex-direction: column; gap: 4px; text-align: left; font-size: 0.72rem;">
+                                                <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 600; color: #f59e0b;">
+                                                    <input type="radio" name="decisao-{{ item.id }}" value="fisico" checked style="accent-color: #f59e0b; margin: 0;">
+                                                    Ajustar Sistema p/ Físico ({{ item.qtd_fisica|default:"0" }})
+                                                </label>
+                                                <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 600; color: #64748b;">
+                                                    <input type="radio" name="decisao-{{ item.id }}" value="sistema" style="accent-color: #64748b; margin: 0;">
+                                                    Manter Sistema ({{ item.qtd_sistema }})
+                                                </label>
+                                            </div>
+                                        {% else %}
+                                            <span style="color: #64748b; font-weight: 600;">Sem divergência</span>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                            {% else %}
+                                <td class="number-col">{{ item.qtd_inicial }}</td>
+                                <td class="number-col" style="color: #10b981;">{% if item.entradas > 0 %}+{{ item.entradas }}{% else %}0{% endif %}</td>
+                                <td class="number-col" style="color: #ef4444;">{% if item.saidas > 0 %}-{{ item.saidas }}{% else %}0{% endif %}</td>
+                                <td class="variation-col {% if item.variacao > 0 %}variation-positive{% elif item.variacao < 0 %}variation-negative{% else %}variation-neutral{% endif %}">
+                                    {% if item.variacao > 0 %}+ {{ item.variacao }}{% elif item.variacao < 0 %}- {{ item.variacao|stringformat:"d"|slice:"1:" }}{% else %}0{% endif %}
+                                </td>
+                                <td class="number-col" style="font-weight: 700; background-color: #f8fafc;">{{ item.qtd_atual }}</td>
+                                <td class="number-col" style="font-weight: 600;">{{ item.giro_perc }}%</td>
+                                <td style="text-align: center;">
+                                    <span class="badge-status" style="background-color: {{ item.status_color }}18; color: {{ item.status_color }}; border: 1px solid {{ item.status_color }}40;">
+                                        {{ item.status }}
+                                    </span>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="{% if relatorio.tipo_periodo == 'manual' %}9{% else %}11{% endif %}" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                            Nenhum item analisado neste relatório.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        document.getElementById('toggle-movimentados').addEventListener('change', function() {
+            const showOnlyMoved = this.checked;
+            const rows = document.querySelectorAll('.report-table tbody tr.item-row');
+            
+            rows.forEach(row => {
+                {% if relatorio.tipo_periodo == 'manual' %}
+                    const difText = row.querySelector('td:nth-child(7)').textContent.trim();
+                    const obsText = row.querySelector('td:nth-child(8)').textContent.trim();
+                    const dif = parseInt(difText.replace('+', '').replace('-', '')) || 0;
+                    
+                    if (showOnlyMoved) {
+                        if (dif === 0 && (obsText === '-' || obsText === '')) {
+                            row.style.display = 'none';
+                        } else {
+                            row.style.display = '';
+                        }
+                    } else {
+                        row.style.display = '';
+                    }
+                {% else %}
+                    const entradasText = row.querySelector('td:nth-child(6)').textContent.replace('+', '').trim();
+                    const saidasText = row.querySelector('td:nth-child(7)').textContent.replace('-', '').trim();
+                    
+                    const totalEntradas = parseInt(entradasText) || 0;
+                    const totalSaidas = parseInt(saidasText) || 0;
+                    
+                    if (showOnlyMoved) {
+                        if (totalEntradas === 0 && totalSaidas === 0) {
+                            row.style.display = 'none';
+                        } else {
+                            row.style.display = '';
+                        }
+                    } else {
+                        row.style.display = '';
+                    }
+                {% endif %}
+            });
+        });
+
+        // ----------------------------------------------------
+        // LÓGICA DE AUDITORIA E AJUSTE DE ESTOQUE
+        // ----------------------------------------------------
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.style.padding = '0.75rem 1.25rem';
+            toast.style.borderRadius = '8px';
+            toast.style.color = '#ffffff';
+            toast.style.fontSize = '0.85rem';
+            toast.style.fontWeight = '600';
+            toast.style.fontFamily = "'Outfit', sans-serif";
+            toast.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.1)';
+            toast.style.transition = 'all 0.3s ease';
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(10px)';
+            toast.style.display = 'flex';
+            toast.style.alignItems = 'center';
+            toast.style.gap = '8px';
+            toast.style.pointerEvents = 'auto';
+
+            if (type === 'success') {
+                toast.style.backgroundColor = '#10b981';
+            } else if (type === 'error') {
+                toast.style.backgroundColor = '#ef4444';
+            } else {
+                toast.style.backgroundColor = '#3b82f6';
+            }
+
+            let icon = '<i class="bi bi-check-circle-fill"></i>';
+            if (type === 'error') icon = '<i class="bi bi-x-circle-fill"></i>';
+            else if (type === 'info') icon = '<i class="bi bi-info-circle-fill"></i>';
+
+            toast.innerHTML = `${icon} <span>${message}</span>`;
+            const container = document.getElementById('toastContainer');
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '1';
+                toast.style.transform = 'translateY(0)';
+            }, 50);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3500);
+        }
+
+        const btnAjustar = document.getElementById('btn-ajustar-estoque');
+        if (btnAjustar) {
+            btnAjustar.addEventListener('click', function() {
+                if (!confirm('Deseja efetivar a conciliação e atualizar o estoque no sistema de acordo com as opções selecionadas?')) {
+                    return;
+                }
+                
+                const decisoes = {};
+                const rows = document.querySelectorAll('.report-table tbody tr.item-row');
+                
+                rows.forEach(row => {
+                    const cellConciliacao = row.querySelector('td[data-produto-id]');
+                    if (cellConciliacao) {
+                        const prodId = cellConciliacao.getAttribute('data-produto-id');
+                        const inputChecked = cellConciliacao.querySelector('input[type="radio"]:checked');
+                        if (inputChecked) {
+                            decisoes[prodId] = inputChecked.value;
+                        }
+                    }
+                });
+                
+                const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                
+                showToast('Processando ajustes no estoque...', 'info');
+                
+                fetch('{% url "ajustar_estoque_conferencia" relatorio.id %}', {
+                    method: 'POST',
+                    body: JSON.stringify({ decisoes: decisoes }),
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1200);
+                    } else {
+                        showToast(data.message || 'Erro ao processar o ajuste.', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error(error);
+                    showToast('Erro de comunicação com o servidor.', 'error');
+                });
+            });
+        }
+    </script>
+    
+    <!-- Container dos Toasts Minimalistas -->
+    <div id="toastContainer"></div>
+</body>
+</html>

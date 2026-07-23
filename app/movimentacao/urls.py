@@ -7,4 +7,8 @@ urlpatterns = [
     path('cadastrar-produto-rapido/', views.cadastrar_produto_rapido, name='cadastrar_produto_rapido'),
     path('confirmar-entrada/', views.confirmar_entrada, name='confirmar_entrada'),
     path('registrar-saida/', views.registrar_saida, name='registrar_saida'),
+    path('relatorios/gerar/', views.gerar_relatorio, name='gerar_relatorio'),
+    path('relatorios/conferencia/', views.conferencia_estoque, name='conferencia_estoque'),
+    path('relatorios/<int:pk>/', views.detalhe_relatorio, name='detalhe_relatorio'),
+    path('relatorios/<int:pk>/ajustar/', views.ajustar_estoque_conferencia, name='ajustar_estoque_conferencia'),
 ]
