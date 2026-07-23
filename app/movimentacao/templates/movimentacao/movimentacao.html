@@ -8,9 +8,57 @@
     <link rel="stylesheet" href="{% static 'produtos/css/style-produtos.css' %}">
     <link rel="stylesheet" href="{% static 'movimentacao/css/style-movimentacao.css' %}">
     <style>
-        /* Expandir largura útil da página nesta tela */
-        .main-content {
-            max-width: 100% !important;
+        /* Botão ERP Warning para Cadastro Rápido de Todos */
+        .btn-erp-warning {
+            background-color: #f97316 !important;
+            border-color: #f97316 !important;
+            color: #ffffff !important;
+            box-shadow: 0 1px 2px 0 rgba(249, 115, 22, 0.08);
+        }
+        .btn-erp-warning:hover {
+            background-color: #ea580c !important;
+            border-color: #ea580c !important;
+            color: #ffffff !important;
+        }
+        /* Card Desabilitado para Leitura/Scan por falta de certificado */
+        .nf-card-disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            position: relative;
+            pointer-events: auto;
+            transition: all 0.3s ease;
+        }
+        .nf-card-disabled:hover {
+            opacity: 0.8;
+        }
+        .nf-card-disabled input, 
+        .nf-card-disabled button {
+            pointer-events: none;
+            cursor: not-allowed;
+        }
+        .nf-card-disabled::after {
+            content: "Em desenvolvimento: requer certificado digital (A1/A3) para busca direta";
+            position: absolute;
+            bottom: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #1e293b;
+            color: #ffffff;
+            padding: 0.5rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            z-index: 99;
+        }
+        .nf-card-disabled:hover::after {
+            opacity: 1;
+            visibility: visible;
+            bottom: -28px;
         }
         /* Estilos do Custom Dropdown idênticos aos da tela de Produtos */
         .custom-dropdown {
@@ -182,10 +230,13 @@
             <i class="bi bi-clock-history"></i> Histórico de Movimentações
         </button>
         <button class="tab-btn" data-tab="tab-entrada">
-            <i class="bi bi-file-earmark-arrow-up"></i> Entrada de Material (Nota Fiscal)
+            <i class="bi bi-file-earmark-arrow-up"></i> Entrada de Material
         </button>
         <button class="tab-btn" data-tab="tab-saida">
-            <i class="bi bi-file-earmark-arrow-down"></i> Registrar Saída (Nota de Entrega)
+            <i class="bi bi-file-earmark-arrow-down"></i> Registrar Saída 
+        </button>
+        <button class="tab-btn" data-tab="tab-relatorios">
+            <i class="bi bi-file-earmark-bar-graph"></i> Relatórios de Estoque
         </button>
     </div>
 
@@ -317,7 +368,7 @@
             </div>
 
             <!-- Busca/Leitura Manual -->
-            <div class="nf-card">
+            <div class="nf-card nf-card-disabled">
                 <h3 class="nf-card-title"><i class="bi bi-qr-code-scan"></i> Leitura de Chave de Acesso / NF</h3>
                 <p class="nf-card-subtitle">Digite a chave de 44 dígitos da nota, número ou escaneie o código de barras.</p>
                 <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.75rem;">
@@ -397,6 +448,9 @@
             <!-- Rodapé de Ações da NF -->
             <div class="actions-footer">
                 <button type="button" class="btn-erp" id="btn-cancelar-entrada">Cancelar</button>
+                <button type="button" class="btn-erp btn-erp-warning" id="btn-cadastrar-todos-rapido" style="display: none;">
+                    <i class="bi bi-plus-circle-fill"></i> Cadastro Rápido de Todos
+                </button>
                 <button type="button" class="btn-erp btn-erp-primary" id="btn-confirmar-entrada">
                     <i class="bi bi-check-circle"></i> Efetivar Entrada no Estoque
                 </button>
@@ -625,6 +679,112 @@
         </div>
     </div>
 
+    <!-- ABA 4: RELATÓRIOS -->
+    <div id="tab-relatorios" class="tab-content">
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 250px;">
+            <!-- Painel Esquerdo: Histórico de Relatórios -->
+            <div style="background-color: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                    <div>
+                        <h3 style="font-family: 'Outfit'; font-weight: 700; font-size: 1.15rem; margin: 0; color: #1e293b;">Relatórios Executados</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 2px 0 0 0;">Consulte ou imprima os relatórios de estoque calculados anteriormente.</p>
+                    </div>
+                    <!-- Segmented Control para filtrar os relatórios -->
+                    <div class="segmented-control" style="display: flex; background-color: #f1f5f9; padding: 3px; border-radius: 8px; border: 1px solid #cbd5e1; user-select: none;">
+                        <button type="button" class="segment-btn active" data-filter="sistema" style="border: none; background: #ffffff; padding: 0.4rem 0.8rem; font-family: 'Outfit'; font-weight: 600; font-size: 0.8rem; border-radius: 6px; cursor: pointer; color: #1e293b; box-shadow: 0 1px 3px rgba(0,0,0,0.1); transition: all 0.2s;">Relatórios do Sistema</button>
+                        <button type="button" class="segment-btn" data-filter="manual" style="border: none; background: transparent; padding: 0.4rem 0.8rem; font-family: 'Outfit'; font-weight: 600; font-size: 0.8rem; border-radius: 6px; cursor: pointer; color: #64748b; transition: all 0.2s;">Conferências Manuais</button>
+                    </div>
+                </div>
+
+                <div class="erp-table-wrapper">
+                    <table class="erp-table">
+                        <thead>
+                            <tr>
+                                <th>Data / Hora</th>
+                                <th>Tipo de Relatório</th>
+                                <th>Executado por</th>
+                                <th style="width: 100px; text-align: center;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="relatorios-historico-body">
+                            {% if relatorios %}
+                                {% for rel in relatorios %}
+                                    <tr class="row-relatorio" data-tipo="{% if rel.tipo_periodo == 'manual' %}manual{% else %}sistema{% endif %}">
+                                        <td style="font-weight: 600;">{{ rel.created_at|date:"d/m/Y H:i" }}</td>
+                                        <td>
+                                            {% if rel.tipo_periodo == 'manual' %}
+                                                <span style="font-weight: 700; color: #10b981;">
+                                                    Conferência de Estoque (Manual)
+                                                </span>
+                                            {% else %}
+                                                <span style="font-weight: 700; color: #3b82f6;">
+                                                    Relatório {{ rel.get_tipo_periodo_display }}
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ rel.usuario.username|default:"Sistema" }}</td>
+                                        <td style="text-align: center;">
+                                            <a href="{% url 'detalhe_relatorio' rel.id %}" target="_blank" class="btn-erp btn-erp-primary" style="padding: 0.35rem 0.6rem; font-size: 0.75rem; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;">
+                                                <i class="bi bi-eye"></i> Abrir
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                        Nenhum relatório de estoque executado ainda.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Painel Direito: Novo Relatório e Auditoria Manual -->
+            <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                <!-- Card 1: Novo Relatório Automático -->
+                <div style="background-color: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); height: fit-content;">
+                    <h3 style="font-family: 'Outfit'; font-weight: 700; font-size: 1.15rem; margin-bottom: 0.25rem; color: #1e293b;">Novo Relatório Automático</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">Gere um relatório comparando as movimentações e estoques.</p>
+
+                    <form id="form-gerar-relatorio">
+                        <div style="margin-bottom: 1.25rem;">
+                            <label style="font-weight: 700; font-size: 0.85rem; color: #475569; display: block; margin-bottom: 0.5rem;">PERÍODO DE ANÁLISE</label>
+                            <!-- Custom Dropdown Período -->
+                            <div class="custom-dropdown" id="dropdown-periodo-relatorio" style="width: 100%; height: 38px; z-index: 150;">
+                                <input type="hidden" name="periodo" id="input-periodo-relatorio" value="diario">
+                                <div class="dropdown-trigger" style="width: 100%; height: 100%;">
+                                    <span id="trigger-periodo-label">Diário (Últimas 24h)</span>
+                                </div>
+                                <div class="dropdown-menu" style="width: 100%;">
+                                    <div class="dropdown-item selected" data-value="diario">Diário (Últimas 24h)</div>
+                                    <div class="dropdown-item" data-value="semanal">Semanal (Últimos 7 dias)</div>
+                                    <div class="dropdown-item" data-value="quinzenal">Quinzenal (Últimos 15 dias)</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-erp btn-erp-primary" style="width: 100%; height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; border-radius: 8px;">
+                            <i class="bi bi-file-earmark-plus"></i> Processar Relatório
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Card 2: Conferência de Estoque Manual -->
+                <div style="background-color: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); height: fit-content;">
+                    <h3 style="font-family: 'Outfit'; font-weight: 700; font-size: 1.15rem; margin-bottom: 0.25rem; color: #1e293b;">Nova Conferência de Estoque</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">Emita uma folha de contagem vazia com coluna de saídas para preencher a lápis ou digitar as contagens físicas.</p>
+
+                    <a href="{% url 'conferencia_estoque' %}" target="_blank" class="btn-erp btn-erp-primary" style="width: 100%; height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; border-radius: 8px; background-color: #10b981; border-color: #10b981; text-decoration: none;">
+                        <i class="bi bi-file-earmark-ruled"></i> Emitir Folha de Conferência
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Container dos Toasts Minimalistas -->
     <div id="toastContainer"></div>
 {% endblock %}
@@ -760,10 +920,49 @@ document.addEventListener('DOMContentLoaded', function() {
 
     initCustomDropdown('dropdown-mes');
     initCustomDropdown('dropdown-ano');
+    initCustomDropdown('dropdown-periodo-relatorio');
 
     document.addEventListener('click', function() {
         document.querySelectorAll('.dropdown-menu').forEach(m => m.style.display = 'none');
     });
+
+    // Filtragem segmentada de relatórios (Sistema vs Manual)
+    const segmentButtons = document.querySelectorAll('.segment-btn');
+    const relatorioRows = document.querySelectorAll('.row-relatorio');
+
+    function applySegmentFilter(filterType) {
+        relatorioRows.forEach(row => {
+            if (row.getAttribute('data-tipo') === filterType) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    if (segmentButtons.length > 0) {
+        segmentButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                segmentButtons.forEach(b => {
+                    b.classList.remove('active');
+                    b.style.background = 'transparent';
+                    b.style.color = '#64748b';
+                    b.style.boxShadow = 'none';
+                });
+                
+                this.classList.add('active');
+                this.style.background = '#ffffff';
+                this.style.color = '#1e293b';
+                this.style.boxShadow = '0 1px 3px rgba(0,0,0,0.1)';
+                
+                const filter = this.getAttribute('data-filter');
+                applySegmentFilter(filter);
+            });
+        });
+        
+        // Filtro inicial padrão
+        applySegmentFilter('sistema');
+    }
 
     // 1. Controle das Abas (Tabs)
     const tabButtons = document.querySelectorAll('.tab-btn');
@@ -941,6 +1140,11 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
+        // Se for chave de acesso (44 dígitos), avisa sutilmente sobre a ausência do certificado digital
+        if (identificador.length === 44 && /^\d+$/.test(identificador)) {
+            showToast('Busca direta na Sefaz indisponível por falta de certificado. Consultando XML local...', 'info');
+        }
+
         const formData = new FormData();
         formData.append('identificador', identificador);
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
@@ -1022,7 +1226,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     ${item.cadastrado 
                         ? `<span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Disponível: ${item.estoque_atual} ${item.unidade}</span>` 
                         : `<button type="button" class="btn-register-quick" data-index="${index}">
-                             <i class="bi bi-plus-lg"></i> Cadastrar no ERP
+                             <i class="bi bi-plus-lg"></i> Cadastro Rápido
                            </button>`
                     }
                 </td>
@@ -1039,6 +1243,15 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
 
+        const btnCadastrarTodos = document.getElementById('btn-cadastrar-todos-rapido');
+        if (btnCadastrarTodos) {
+            if (temNaoCadastrado) {
+                btnCadastrarTodos.style.display = 'inline-flex';
+            } else {
+                btnCadastrarTodos.style.display = 'none';
+            }
+        }
+
         document.getElementById('nf-details').style.display = 'block';
         vincularEventosCadastroRapido();
     }
@@ -1052,6 +1265,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 cadastrarProdutoInstantaneo(item, index);
             });
         });
+
+        const btnTodos = document.getElementById('btn-cadastrar-todos-rapido');
+        if (btnTodos) {
+            const newBtnTodos = btnTodos.cloneNode(true);
+            btnTodos.parentNode.replaceChild(newBtnTodos, btnTodos);
+            newBtnTodos.addEventListener('click', function() {
+                cadastrarTodosProdutosInstantaneo();
+            });
+        }
     }
 
     function cadastrarProdutoInstantaneo(item, index) {
@@ -1093,6 +1315,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (alertBanner && !temNaoCadastradoRestante) {
                     alertBanner.style.display = 'none';
                 }
+                const btnTodos = document.getElementById('btn-cadastrar-todos-rapido');
+                if (btnTodos && !temNaoCadastradoRestante) {
+                    btnTodos.style.display = 'none';
+                }
 
                 showToast(data.message, 'success');
             } else {
@@ -1103,6 +1329,98 @@ document.addEventListener('DOMContentLoaded', function() {
             console.error(error);
             showToast('Erro de conexão ao realizar cadastro rápido.', 'error');
         });
+    }
+
+    async function cadastrarTodosProdutosInstantaneo() {
+        const btn = document.getElementById('btn-cadastrar-todos-rapido');
+        if (!btn) return;
+        
+        const itensNaoCadastrados = [];
+        activeNFData.itens.forEach((item, index) => {
+            if (!item.cadastrado) {
+                itensNaoCadastrados.push({ item, index });
+            }
+        });
+        
+        if (itensNaoCadastrados.length === 0) {
+            showToast('Todos os produtos já estão cadastrados.', 'info');
+            return;
+        }
+        
+        btn.disabled = true;
+        const originalHTML = btn.innerHTML;
+        btn.innerHTML = `<div class="custom-spinner" style="width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #ffffff; border-radius: 50%; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 0.35rem;"></div> Cadastrando...`;
+        
+        let cadastradosComSucesso = 0;
+        let erros = 0;
+        
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        
+        for (const { item, index } of itensNaoCadastrados) {
+            const formData = new FormData();
+            formData.append('codigo_xml', item.codigo_xml);
+            formData.append('descricao', item.descricao);
+            formData.append('unidade', item.unidade);
+            formData.append('preco_custo', item.preco_custo);
+            formData.append('fabricante', activeNFData.fornecedor || 'Importado NF');
+            
+            try {
+                const response = await fetch('{% url "cadastrar_produto_rapido" %}', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-CSRFToken': csrfToken
+                    }
+                });
+                const data = await response.json();
+                if (data.success) {
+                    activeNFData.itens[index].cadastrado = true;
+                    activeNFData.itens[index].produto_id = data.produto_id;
+                    activeNFData.itens[index].estoque_atual = 0;
+                    
+                    const row = document.getElementById(`item-row-${index}`);
+                    if (row) row.className = '';
+                    
+                    const statusCell = document.getElementById(`status-cell-${index}`);
+                    if (statusCell) {
+                        statusCell.innerHTML = `
+                            <span class="badge-status success"><i class="bi bi-check-circle-fill"></i> Cadastrado</span>
+                        `;
+                    }
+                    
+                    const actionCell = document.getElementById(`action-cell-${index}`);
+                    if (actionCell) {
+                        actionCell.innerHTML = `
+                            <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500;">Disponível: 0 ${item.unidade}</span>
+                        `;
+                    }
+                    cadastradosComSucesso++;
+                } else {
+                    erros++;
+                    showToast(`Erro no item ${item.codigo_xml}: ${data.message}`, 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                erros++;
+                showToast(`Erro de conexão ao cadastrar item ${item.codigo_xml}`, 'error');
+            }
+        }
+        
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+        
+        const temNaoCadastradoRestante = activeNFData.itens.some(i => !i.cadastrado);
+        const alertBanner = document.getElementById('unregistered-alert');
+        if (alertBanner) {
+            alertBanner.style.display = temNaoCadastradoRestante ? 'flex' : 'none';
+        }
+        if (btn) {
+            btn.style.display = temNaoCadastradoRestante ? 'inline-flex' : 'none';
+        }
+        
+        if (cadastradosComSucesso > 0) {
+            showToast(`${cadastradosComSucesso} produto(s) cadastrado(s) com sucesso!`, 'success');
+        }
     }
 
     const btnCancelarEntrada = document.getElementById('btn-cancelar-entrada');
@@ -1554,6 +1872,44 @@ document.addEventListener('DOMContentLoaded', function() {
             }, { once: true });
             window.print();
         }, 300);
+    }
+
+    // ----------------------------------------------------
+    // LÓGICA DE GERAÇÃO DE RELATÓRIO
+    // ----------------------------------------------------
+    const formGerarRelatorio = document.getElementById('form-gerar-relatorio');
+    if (formGerarRelatorio) {
+        formGerarRelatorio.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const periodo = document.getElementById('input-periodo-relatorio').value;
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            
+            showToast('Processando relatório de movimentação...', 'info');
+
+            fetch('{% url "gerar_relatorio" %}', {
+                method: 'POST',
+                body: JSON.stringify({ tipo_periodo: periodo }),
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1000);
+                } else {
+                    showToast(data.message || 'Erro ao gerar o relatório.', 'error');
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                showToast('Erro de comunicação com o servidor.', 'error');
+            });
+        });
     }
 });
 </script>

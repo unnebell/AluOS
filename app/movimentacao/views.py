@@ -10,7 +10,9 @@ from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404
 from django.utils import timezone
 
+import json
 from app.produtos.models import Produto, Movimentacao
+from app.movimentacao.models import RelatorioMovimentacao
 
 
 def strip_namespaces(el):
@@ -75,6 +77,7 @@ def movimentacao(request):
     if data_fim:
         historico = historico.filter(created_at__lte=data_fim)
         
+    relatorios = RelatorioMovimentacao.objects.all().select_related('usuario')
     context = {
         'produtos': produtos,
         'historico': historico,
@@ -83,6 +86,7 @@ def movimentacao(request):
         'ano_atual': hoje.year,
         'selected_mes': request.GET.get('mes', str(hoje.month)),
         'selected_ano': request.GET.get('ano', str(hoje.year)),
+        'relatorios': relatorios,
     }
     return render(request, 'movimentacao/movimentacao.html', context)
 
@@ -182,6 +186,14 @@ def processar_xml_nf(request):
         if infNfe is not None and 'Id' in infNfe.attrib:
             chave_acesso = infNfe.attrib['Id'].replace('NFe', '')
 
+        # Verificar se já existe movimentação de entrada para esta NF + Fornecedor
+        if nNF and nNF != "Desconhecido":
+            if Movimentacao.objects.filter(tipo='entrada', numero_nf=nNF, fornecedor=emitente_nome).exists():
+                return JsonResponse({
+                    'success': False,
+                    'message': f'NF {nNF} já lançada no sistema.'
+                }, status=400)
+
         # Processar itens
         itens = []
         elementos_det = root.findall('.//det')
@@ -259,12 +271,12 @@ def cadastrar_produto_rapido(request):
         acabamento = request.POST.get('acabamento', '').strip() or 'Padrão'
         
         try:
-            preco_custo = Decimal(preco_custo_str.replace(',', '.'))
+            preco_custo = Decimal(preco_custo_str.replace(',', '.')).quantize(Decimal('0.01'))
         except Exception:
             preco_custo = Decimal('0.00')
 
         # Regra de margem simples ou fórmula de venda padrão
-        preco_venda = preco_custo * Decimal('2.5')
+        preco_venda = (preco_custo * Decimal('2.5')).quantize(Decimal('0.01'))
 
         produto = Produto(
             id_fabricante=id_fabricante or None,
@@ -314,6 +326,14 @@ def confirmar_entrada(request):
 
         if not itens:
             return JsonResponse({'success': False, 'message': 'A nota fiscal não contém itens para entrada.'}, status=400)
+
+        # Verificar se já existe movimentação de entrada para esta NF + Fornecedor
+        if numero_nf and fornecedor:
+            if Movimentacao.objects.filter(tipo='entrada', numero_nf=numero_nf, fornecedor=fornecedor).exists():
+                return JsonResponse({
+                    'success': False,
+                    'message': f'NF {numero_nf} já lançada no sistema.'
+                }, status=400)
 
         try:
             data_nf = datetime.strptime(data_nf_str, '%Y-%m-%d').date() if data_nf_str else timezone.localdate()
@@ -468,3 +488,226 @@ def registrar_saida(request):
             return JsonResponse({'success': False, 'message': f'Erro ao processar saída: {str(e)}'}, status=500)
 
     return JsonResponse({'success': False, 'message': 'Método inválido.'}, status=405)
+
+
+@login_required(login_url='auth')
+def gerar_relatorio(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Método inválido.'}, status=405)
+    
+    try:
+        data = json.loads(request.body)
+        tipo_periodo = data.get('tipo_periodo', 'diario').strip().lower()
+        if tipo_periodo not in ['diario', 'semanal', 'quinzenal']:
+            return JsonResponse({'success': False, 'message': 'Período inválido.'}, status=400)
+
+        hoje = timezone.localtime(timezone.now())
+        
+        # Define o início do período
+        if tipo_periodo == 'diario':
+            data_inicio = hoje - timezone.timedelta(days=1)
+        elif tipo_periodo == 'semanal':
+            data_inicio = hoje - timezone.timedelta(days=7)
+        else: # quinzenal
+            data_inicio = hoje - timezone.timedelta(days=15)
+
+        # Buscar todos os produtos ativos
+        produtos = Produto.objects.filter(ativo=True).order_by('descricao')
+        relatorio_itens = []
+
+        for prod in produtos:
+            # Buscar movimentações do produto neste período
+            movs = Movimentacao.objects.filter(
+                produto=prod,
+                created_at__gte=data_inicio,
+                created_at__lte=hoje
+            )
+            
+            total_entradas = sum(m.quantidade for m in movs if m.tipo == 'entrada')
+            total_saidas = sum(m.quantidade for m in movs if m.tipo == 'saida')
+            
+            qtd_atual = prod.quantidade
+            qtd_inicial = qtd_atual - total_entradas + total_saidas
+            variacao = total_entradas - total_saidas
+            
+            # Status e Giro
+            if qtd_atual <= 0:
+                status = 'Crítico (Sem Estoque)'
+                status_color = '#ef4444' # vermelho
+            elif qtd_atual < 10:
+                status = 'Alerta (Estoque Baixo)'
+                status_color = '#f59e0b' # laranja
+            elif total_saidas > 30:
+                status = 'Giro Alto'
+                status_color = '#10b981' # verde
+            elif total_entradas == 0 and total_saidas == 0:
+                status = 'Sem Giro'
+                status_color = '#64748b' # cinza
+            else:
+                status = 'Estável'
+                status_color = '#3b82f6' # azul
+
+            # Giro percentual de variação de consumo
+            if qtd_inicial > 0:
+                giro_perc = round((total_saidas / qtd_inicial) * 100, 1)
+            else:
+                giro_perc = 100.0 if total_saidas > 0 else 0.0
+
+            relatorio_itens.append({
+                'id': prod.id,
+                'codigo': prod.id_fabricante or 'N/D',
+                'descricao': prod.descricao,
+                'unidade': prod.unidade,
+                'qtd_inicial': qtd_inicial,
+                'entradas': total_entradas,
+                'saidas': total_saidas,
+                'qtd_atual': qtd_atual,
+                'variacao': variacao,
+                'giro_perc': giro_perc,
+                'status': status,
+                'status_color': status_color
+            })
+
+        # Criar e salvar o relatório no banco
+        relatorio = RelatorioMovimentacao.objects.create(
+            tipo_periodo=tipo_periodo,
+            data_inicio=data_inicio.date(),
+            data_fim=hoje.date(),
+            dados_json=relatorio_itens,
+            usuario=request.user
+        )
+
+        return JsonResponse({
+            'success': True,
+            'message': 'Relatório de movimentação executado com sucesso!',
+            'relatorio_id': relatorio.id
+        })
+
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'Erro ao gerar relatório: {str(e)}'}, status=500)
+
+
+@login_required(login_url='auth')
+def detalhe_relatorio(request, pk):
+    relatorio = get_object_or_404(RelatorioMovimentacao, pk=pk)
+    context = {
+        'relatorio': relatorio,
+        'itens': relatorio.dados_json
+    }
+    return render(request, 'movimentacao/detalhe_relatorio.html', context)
+
+
+@login_required(login_url='auth')
+def conferencia_estoque(request):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            itens_enviados = data.get('itens', [])
+            
+            hoje = timezone.localtime(timezone.now()).date()
+            relatorio_itens = []
+            
+            for item in itens_enviados:
+                prod_id = item.get('produto_id')
+                qtd_fisica = item.get('quantidade_fisica')
+                item_saiu = item.get('item_saiu', '').strip()
+                
+                prod = get_object_or_404(Produto, pk=prod_id)
+                qtd_sistema = prod.quantidade
+                
+                # Se não preencheu, assume que está igual ao sistema (diferença zero)
+                val_fisico = int(qtd_fisica) if (qtd_fisica is not None and str(qtd_fisica).strip() != '') else qtd_sistema
+                diferenca = val_fisico - qtd_sistema
+                
+                relatorio_itens.append({
+                    'id': prod.id,
+                    'codigo': prod.id_fabricante or 'N/D',
+                    'descricao': prod.descricao,
+                    'unidade': prod.unidade,
+                    'qtd_sistema': qtd_sistema,
+                    'qtd_fisica': qtd_fisica,
+                    'diferenca': diferenca,
+                    'item_saiu': item_saiu,
+                })
+                
+            # Cria o relatório manual
+            relatorio = RelatorioMovimentacao.objects.create(
+                tipo_periodo='manual',
+                data_inicio=hoje,
+                data_fim=hoje,
+                dados_json=relatorio_itens,
+                usuario=request.user
+            )
+            
+            return JsonResponse({
+                'success': True,
+                'message': 'Conferência de estoque salva com sucesso!',
+                'relatorio_id': relatorio.id
+            })
+            
+        except Exception as e:
+            return JsonResponse({'success': False, 'message': f'Erro ao salvar conferência: {str(e)}'}, status=500)
+            
+    # GET: Carregar produtos para preenchimento manual
+    produtos = Produto.objects.filter(ativo=True).order_by('descricao')
+    context = {
+        'produtos': produtos,
+        'hoje': timezone.localtime(timezone.now()).date()
+    }
+    return render(request, 'movimentacao/conferencia_estoque.html', context)
+
+
+@login_required(login_url='auth')
+def ajustar_estoque_conferencia(request, pk):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Método inválido.'}, status=405)
+        
+    try:
+        relatorio = get_object_or_404(RelatorioMovimentacao, pk=pk)
+        if relatorio.tipo_periodo != 'manual':
+            return JsonResponse({'success': False, 'message': 'Este relatório não permite ajuste manual.'}, status=400)
+            
+        if relatorio.ajustado:
+            return JsonResponse({'success': False, 'message': 'O ajuste para esta conferência já foi realizado.'}, status=400)
+            
+        data = json.loads(request.body)
+        decisoes = data.get('decisoes', {}) # formato: { "produto_id": "fisico" ou "sistema" }
+        
+        with transaction.atomic():
+            for item in relatorio.dados_json:
+                prod_id = str(item['id'])
+                decisao = decisoes.get(prod_id, 'sistema') # Padrão: manter sistema se não especificado
+                
+                if decisao == 'fisico':
+                    prod = get_object_or_404(Produto, pk=item['id'])
+                    diferenca = item.get('diferenca', 0)
+                    
+                    if diferenca < 0:
+                        Movimentacao.objects.create(
+                            produto=prod,
+                            tipo='saida',
+                            quantidade=abs(diferenca),
+                            destino=f"Ajuste de Inventário (Conferência nº {relatorio.id})",
+                            criado_por=request.user,
+                            data_saida=timezone.localtime(timezone.now()).date()
+                        )
+                    elif diferenca > 0:
+                        Movimentacao.objects.create(
+                            produto=prod,
+                            tipo='entrada',
+                            quantidade=diferenca,
+                            fornecedor=f"Ajuste de Inventário (Conferência nº {relatorio.id})",
+                            criado_por=request.user,
+                            data_contabil=timezone.localtime(timezone.now()).date()
+                        )
+            
+            relatorio.ajustado = True
+            relatorio.save()
+            
+        return JsonResponse({
+            'success': True,
+            'message': 'Estoque conciliado e ajustado com sucesso no sistema!'
+        })
+        
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': f'Erro ao processar ajuste: {str(e)}'}, status=500)
