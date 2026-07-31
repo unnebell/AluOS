@@ -123,7 +123,7 @@
                 <button type="submit" id="btnSalvar" class="btn-erp btn-erp-primary" style="{% if is_new %}display: flex;{% else %}display: none;{% endif %}">
                     Salvar
                 </button>
-                {% if not is_new %}
+                {% if not is_new and perms.clientes.delete_cliente %}
                 <div id="delete-confirm-wrapper" style="display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.2s ease;">
                     <button type="button" id="btnExcluir" class="btn-erp btn-erp-danger">
                         Excluir
@@ -147,7 +147,20 @@
         const btnSalvar = document.getElementById('btnSalvar');
         const btnVoltar = document.getElementById('btnVoltar');
         const btnExcluir = document.getElementById('btnExcluir');
-        
+
+        {% if not is_new and not perms.clientes.change_cliente %}
+            // Desabilitar todos os campos do formulário para quem não tem permissão de editar
+            const formFields = form.querySelectorAll('input, select, textarea');
+            formFields.forEach(field => {
+                field.disabled = true;
+                field.style.backgroundColor = '#f1f5f9';
+                field.style.cursor = 'not-allowed';
+            });
+            if (btnSalvar) {
+                btnSalvar.style.display = 'none';
+            }
+        {% endif %}
+
         // Confirmações inline
         const voltarConfirmActions = document.getElementById('voltar-confirm-actions');
         const deleteConfirmActions = document.getElementById('delete-confirm-actions');

@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required, permission_required
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
 from django.db.models import Q, Sum
 from django.http import JsonResponse
 from django.db import transaction
@@ -136,9 +136,12 @@ def produtos_pedidos_compra(request):
 
 @login_required(login_url='auth')
 def produto_criar(request):
+    if not request.user.has_perm('produtos.pode_criar_produto'):
+        from django.contrib import messages
+        messages.error(request, 'Você não tem permissão para cadastrar novos produtos.')
+        return redirect('produtos')
+
     if request.method == 'POST':
-        if not request.user.has_perm('produtos.pode_criar_produto'):
-            return JsonResponse({'success': False, 'message': 'Você não tem permissão para criar produtos.'}, status=403)
             
         fabricante = request.POST.get('fabricante', '').strip()
         descricao = request.POST.get('descricao', '').strip()
@@ -196,6 +199,11 @@ def produto_criar(request):
 
 @login_required(login_url='auth')
 def produto_detalhe(request, pk):
+    if not request.user.has_perm('produtos.view_produto'):
+        from django.contrib import messages
+        messages.error(request, 'Você não tem permissão para visualizar os detalhes deste produto.')
+        return redirect('produtos')
+
     produto = get_object_or_404(Produto, pk=pk)
 
     if request.method == 'POST':

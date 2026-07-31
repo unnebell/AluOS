@@ -154,9 +154,11 @@
                 <p class="produtos-page-subtitle">Gerencie o estoque e catálogo de produtos.</p>
             </div>
             <div style="display: flex; gap: 0.75rem; align-items: center;">
+                {% if perms.produtos.pode_criar_produto %}
                 <a href="{% url 'produto_criar' %}" class="btn-erp btn-erp-primary" style="text-decoration: none; white-space: nowrap;">
                     <i class="bi bi-plus-lg"></i> Novo Produto
                 </a>
+                {% endif %}
                 <a href="{% url 'dashboard' %}" class="btn-erp" style="text-decoration: none;">
                     <i class="bi bi-arrow-left"></i> Voltar
                 </a>

@@ -29,9 +29,11 @@
                 <button onclick="window.print()" class="btn-action-outline">
                     <i class="bi bi-printer"></i> Imprimir
                 </button>
+                {% if perms.clientes.add_cliente %}
                 <a href="{% url 'cliente_novo' %}" class="btn-action-primary">
                     <i class="bi bi-plus-lg"></i> Novo Cliente
                 </a>
+                {% endif %}
             </div>
         </div>
     </div>

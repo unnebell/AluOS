@@ -99,6 +99,13 @@ def clientes(request):
 
 @login_required(login_url='auth')
 def cliente_novo(request):
+    if not request.user.has_perm('clientes.add_cliente'):
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.method == 'POST':
+            return JsonResponse({'success': False, 'message': 'Você não tem permissão para cadastrar clientes.'}, status=403)
+        from django.contrib import messages
+        messages.error(request, 'Você não tem permissão para cadastrar clientes.')
+        return redirect('clientes')
+
     if request.method == 'POST':
         nome = request.POST.get('nome', '').strip()
         cpf = request.POST.get('cpf', '').strip()
@@ -188,9 +195,17 @@ def cliente_detalhe(request):
 # Sobrescrevendo a assinatura acima para lidar com a rota do Django
 @login_required(login_url='auth')
 def cliente_detalhe(request, cliente_id):
+    if not request.user.has_perm('clientes.view_cliente'):
+        from django.contrib import messages
+        messages.error(request, 'Você não tem permissão para visualizar os detalhes deste cliente.')
+        return redirect('clientes')
+
     cliente = get_object_or_404(Cliente, id=cliente_id)
 
     if request.method == 'POST':
+        if not request.user.has_perm('clientes.change_cliente'):
+            return JsonResponse({'success': False, 'message': 'Você não tem permissão para editar clientes.'}, status=403)
+
         nome = request.POST.get('nome', '').strip()
         cpf = request.POST.get('cpf', '').strip()
         rg = request.POST.get('rg', '').strip()
