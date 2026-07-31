@@ -184,27 +184,112 @@
             color: #64748b;
         }
 
+        .desc-col {
+            text-transform: uppercase;
+            font-weight: bold;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 380px;
+        }
+
         @media print {
             body {
-                background-color: #ffffff;
-                padding: 0;
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                font-family: 'Inter', sans-serif;
+                padding: 0 !important;
+                margin: 0 !important;
             }
 
             .container {
-                border: none;
-                box-shadow: none;
-                padding: 0;
-                max-width: 100%;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+                margin: 0 !important;
             }
 
             .actions-bar {
-                display: none;
+                display: none !important;
+            }
+
+            /* Ocultar a logo no cabeçalho impresso para simplificar */
+            .company-info img {
+                display: none !important;
+            }
+
+            .company-details h1 {
+                font-size: 1.2rem !important;
+                color: #000000 !important;
+            }
+
+            .company-details p {
+                font-size: 0.8rem !important;
+                color: #000000 !important;
+            }
+
+            .report-title {
+                font-size: 1.2rem !important;
+                color: #000000 !important;
+            }
+
+            .meta-line, .meta-value {
+                color: #000000 !important;
+            }
+
+            /* Estilo de planilha simples para a tabela */
+            .report-table {
+                border-collapse: collapse !important;
+                width: 100% !important;
+                margin-top: 10px !important;
+            }
+
+            .report-table th, 
+            .report-table td {
+                border: 1px solid #000000 !important;
+                color: #000000 !important;
+                background: transparent !important;
+                padding: 6px 4px !important;
+                font-size: 0.8rem !important;
             }
 
             .report-table th {
-                background-color: #f1f5f9 !important;
+                font-weight: bold !important;
+                background-color: #f2f2f2 !important;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
+            }
+
+            /* Remover cores de variação ou status no impresso */
+            .variation-positive,
+            .variation-negative,
+            .variation-neutral,
+            .number-col,
+            .variation-col {
+                color: #000000 !important;
+                background: transparent !important;
+            }
+
+            /* Simplificar o status para texto comum */
+            .badge-status {
+                background: transparent !important;
+                color: #000000 !important;
+                border: none !important;
+                padding: 0 !important;
+                font-weight: normal !important;
+                font-size: 0.8rem !important;
+            }
+
+            .desc-col {
+                white-space: nowrap !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+                max-width: 320px !important;
+            }
+
+            .no-print {
+                display: none !important;
             }
         }
         #toastContainer {
@@ -242,6 +327,9 @@
                         </button>
                     {% endif %}
                 {% endif %}
+                <a href="{% url 'exportar_relatorio_csv' relatorio.id %}" class="btn-action" style="padding: 0.4rem 0.85rem; border-radius: 6px; background-color: #10b981; color: #ffffff; border-color: #10b981;">
+                    <i class="bi bi-file-earmark-excel"></i> Exportar para Excel (CSV)
+                </a>
                 <a href="javascript:window.close();" class="btn-action" style="padding: 0.4rem 0.85rem; border-radius: 6px;">
                     <i class="bi bi-x-lg"></i> Fechar Aba
                 </a>
@@ -282,50 +370,38 @@
         <!-- Tabela Comparativa -->
         <table class="report-table">
             <thead>
-                {% if relatorio.tipo_periodo == 'manual' %}
-                    <tr>
-                        <th style="width: 35px; text-align: center;">ORD</th>
-                        <th style="width: 80px; text-align: center;">CÓDIGO</th>
-                        <th>ITEM / DESCRIÇÃO</th>
-                        <th style="width: 45px; text-align: center;">UND</th>
-                        <th style="width: 100px; text-align: center;">QTD SISTEMA</th>
-                        <th style="width: 100px; text-align: center;">QTD FÍSICA</th>
-                        <th style="width: 85px; text-align: center;">DIFERENÇA</th>
-                        <th>ITEM QUE SAIU / OBSERVAÇÕES</th>
-                        <th class="no-print" style="width: 260px; text-align: center;">CONCILIAÇÃO</th>
-                    </tr>
-                {% else %}
-                    <tr>
-                        <th style="width: 35px; text-align: center;">ORD</th>
-                        <th style="width: 80px; text-align: center;">CÓDIGO</th>
-                        <th>ITEM / DESCRIÇÃO</th>
-                        <th style="width: 45px; text-align: center;">UND</th>
-                        <th style="width: 85px; text-align: center;">ESTOQUE INICIAL</th>
-                        <th style="width: 75px; text-align: center;">ENTRADAS (+)</th>
-                        <th style="width: 75px; text-align: center;">SAÍDAS (-)</th>
-                        <th style="width: 75px; text-align: center;">VARIAÇÃO</th>
-                        <th style="width: 85px; text-align: center;">ESTOQUE ATUAL</th>
-                        <th style="width: 75px; text-align: center;">GIRO (%)</th>
-                        <th style="width: 140px; text-align: center;">STATUS DO ITEM</th>
-                    </tr>
-                {% endif %}
+                <tr>
+                    <th style="width: 50px; text-align: center;">ITEM</th>
+                    <th style="width: 110px; text-align: center;">COD. FAB</th>
+                    <th>DESCRIÇÃO</th>
+                    <th style="width: 90px; text-align: center;">ENTRADA</th>
+                    <th style="width: 90px; text-align: center;">SAÍDA</th>
+                    <th style="width: 90px; text-align: center;">SISTEMA</th>
+                    <th style="width: 90px; text-align: center;">FÍSICO</th>
+                    <th>OBSERVAÇÃO</th>
+                    {% if relatorio.tipo_periodo == 'manual' %}
+                        <th class="no-print" style="width: 250px; text-align: center;">CONCILIAÇÃO</th>
+                    {% endif %}
+                </tr>
             </thead>
             <tbody>
                 {% if itens %}
                     {% for item in itens %}
                         <tr class="item-row">
-                            <td class="number-col">{{ forloop.counter|stringformat:"02d" }}</td>
-                            <td style="text-align: center; color: #64748b; font-family: monospace;">{{ item.codigo }}</td>
-                            <td style="font-weight: 600; text-transform: uppercase;">{{ item.descricao }}</td>
-                            <td style="text-align: center; font-weight: 500;">{{ item.unidade }}</td>
+                            <td style="text-align: center;">{{ forloop.counter }}</td>
+                            <td style="text-align: center; color: #64748b; font-family: monospace;">{{ item.id_fabricante|default:item.codigo }}</td>
+                            <td class="desc-col">{{ item.descricao }}</td>
                             
                             {% if relatorio.tipo_periodo == 'manual' %}
-                                <td class="number-col">{{ item.qtd_sistema }}</td>
-                                <td class="number-col" style="font-weight: 700;">{{ item.qtd_fisica|default:"-" }}</td>
-                                <td class="variation-col {% if item.diferenca > 0 %}variation-positive{% elif item.diferenca < 0 %}variation-negative{% else %}variation-neutral{% endif %}">
-                                    {% if item.diferenca > 0 %}+ {{ item.diferenca }}{% elif item.diferenca < 0 %}- {{ item.diferenca|stringformat:"d"|slice:"1:" }}{% else %}0{% endif %}
+                                <td style="text-align: center;">
+                                    {% if '+' in item.movimentacao %}{{ item.movimentacao|slice:"1:" }}{% else %}0{% endif %}
                                 </td>
-                                <td style="font-weight: 500; font-size: 0.8rem; text-transform: uppercase; color: #475569;">{{ item.item_saiu|default:"-" }}</td>
+                                <td style="text-align: center;">
+                                    {% if '-' in item.movimentacao %}{{ item.movimentacao|slice:"1:" }}{% else %}0{% endif %}
+                                </td>
+                                <td style="text-align: center;">{{ item.qtd_sistema }}</td>
+                                <td style="text-align: center; font-weight: bold;">{{ item.qtd_fisica|default:"-" }}</td>
+                                <td style="text-transform: uppercase;">{{ item.observacao|default:item.item_saiu|default:"" }}</td>
                                 <td class="no-print" style="text-align: center;" data-produto-id="{{ item.id }}">
                                     {% if relatorio.ajustado %}
                                         <span style="color: #10b981; font-weight: 700;"><i class="bi bi-check2-all"></i> Ajustado</span>
@@ -347,25 +423,17 @@
                                     {% endif %}
                                 </td>
                             {% else %}
-                                <td class="number-col">{{ item.qtd_inicial }}</td>
-                                <td class="number-col" style="color: #10b981;">{% if item.entradas > 0 %}+{{ item.entradas }}{% else %}0{% endif %}</td>
-                                <td class="number-col" style="color: #ef4444;">{% if item.saidas > 0 %}-{{ item.saidas }}{% else %}0{% endif %}</td>
-                                <td class="variation-col {% if item.variacao > 0 %}variation-positive{% elif item.variacao < 0 %}variation-negative{% else %}variation-neutral{% endif %}">
-                                    {% if item.variacao > 0 %}+ {{ item.variacao }}{% elif item.variacao < 0 %}- {{ item.variacao|stringformat:"d"|slice:"1:" }}{% else %}0{% endif %}
-                                </td>
-                                <td class="number-col" style="font-weight: 700; background-color: #f8fafc;">{{ item.qtd_atual }}</td>
-                                <td class="number-col" style="font-weight: 600;">{{ item.giro_perc }}%</td>
-                                <td style="text-align: center;">
-                                    <span class="badge-status" style="background-color: {{ item.status_color }}18; color: {{ item.status_color }}; border: 1px solid {{ item.status_color }}40;">
-                                        {{ item.status }}
-                                    </span>
-                                </td>
+                                <td style="text-align: center;">{{ item.entradas }}</td>
+                                <td style="text-align: center;">{{ item.saidas }}</td>
+                                <td style="text-align: center;">{{ item.qtd_atual }}</td>
+                                <td style="text-align: center;">-</td>
+                                <td style="text-transform: uppercase;">{{ item.status }}</td>
                             {% endif %}
                         </tr>
                     {% endfor %}
                 {% else %}
                     <tr>
-                        <td colspan="{% if relatorio.tipo_periodo == 'manual' %}9{% else %}11{% endif %}" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                        <td colspan="{% if relatorio.tipo_periodo == 'manual' %}9{% else %}8{% endif %}" style="text-align: center; color: var(--text-muted); padding: 2rem;">
                             Nenhum item analisado neste relatório.
                         </td>
                     </tr>
@@ -381,12 +449,10 @@
             
             rows.forEach(row => {
                 {% if relatorio.tipo_periodo == 'manual' %}
-                    const difText = row.querySelector('td:nth-child(7)').textContent.trim();
-                    const obsText = row.querySelector('td:nth-child(8)').textContent.trim();
-                    const dif = parseInt(difText.replace('+', '').replace('-', '')) || 0;
+                    const movText = row.querySelector('td:nth-child(6)').textContent.trim();
                     
                     if (showOnlyMoved) {
-                        if (dif === 0 && (obsText === '-' || obsText === '')) {
+                        if (movText === '0' || movText === '' || movText === '-') {
                             row.style.display = 'none';
                         } else {
                             row.style.display = '';

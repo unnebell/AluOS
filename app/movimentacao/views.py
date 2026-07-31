@@ -671,42 +671,113 @@ def detalhe_relatorio(request, pk):
 
 @login_required(login_url='auth')
 def conferencia_estoque(request):
+    periodo = request.GET.get('periodo', 'diario').strip().lower()
+    if periodo not in ['diario', 'semanal', 'mensal']:
+        periodo = 'diario'
+        
+    hoje = timezone.localtime(timezone.now()).date()
+    
+    if periodo == 'diario':
+        # Dia anterior
+        data_inicio = hoje - timezone.timedelta(days=1)
+        data_fim = data_inicio
+        periodo_label = f"Diário (Dia Anterior: {data_inicio.strftime('%d/%m/%Y')})"
+    elif periodo == 'semanal':
+        # Segunda a sexta da semana anterior
+        dias_ate_segunda_anterior = hoje.weekday() + 7
+        data_inicio = hoje - timezone.timedelta(days=dias_ate_segunda_anterior)
+        data_fim = data_inicio + timezone.timedelta(days=4)
+        periodo_label = f"Semanal (Segunda a Sexta anterior: {data_inicio.strftime('%d/%m/%Y')} a {data_fim.strftime('%d/%m/%Y')})"
+    else: # mensal
+        # Mês anterior
+        primeiro_dia_mes_atual = hoje.replace(day=1)
+        data_fim = primeiro_dia_mes_atual - timezone.timedelta(days=1)
+        data_inicio = data_fim.replace(day=1)
+        meses_pt = {
+            1: 'Janeiro', 2: 'Fevereiro', 3: 'Março', 4: 'Abril',
+            5: 'Maio', 6: 'Junho', 7: 'Julho', 8: 'Agosto',
+            9: 'Setembro', 10: 'Outubro', 11: 'Novembro', 12: 'Dezembro'
+        }
+        periodo_label = f"Mensal (Mês Anterior: {meses_pt[data_inicio.month]}/{data_inicio.year})"
+
+    # Buscar todas as movimentações ocorridas neste período
+    movs_qs = Movimentacao.objects.filter(
+        created_at__date__gte=data_inicio,
+        created_at__date__lte=data_fim
+    )
+    if periodo == 'mensal':
+        # Conta a saída do mês anterior
+        movs_qs = movs_qs.filter(tipo='saida')
+        
+    # Agrupar por produto
+    produto_ids = movs_qs.values_list('produto_id', flat=True).distinct()
+    produtos = Produto.objects.filter(id__in=produto_ids, ativo=True).order_by('descricao')
+    
+    produtos_dados = []
+    for prod in produtos:
+        prod_movs = movs_qs.filter(produto=prod)
+        total_entradas = sum(m.whitespace_stripped_qty if hasattr(m, 'whitespace_stripped_qty') else m.quantidade for m in prod_movs if m.tipo == 'entrada')
+        # Wait, using normal m.quantidade is safer
+        total_entradas = sum(m.quantidade for m in prod_movs if m.tipo == 'entrada')
+        total_saidas = sum(m.quantidade for m in prod_movs if m.tipo == 'saida')
+        
+        net_mov = total_entradas - total_saidas
+        if net_mov > 0:
+            mov_str = f"+{net_mov}"
+        elif net_mov < 0:
+            mov_str = f"-{abs(net_mov)}"
+        else:
+            mov_str = "0"
+            
+        produtos_dados.append({
+            'id': prod.id,
+            'codigo': prod.id,
+            'id_fabricante': prod.id_fabricante or 'N/D',
+            'localizacao': prod.localizacao or 'N/D',
+            'descricao': prod.descricao,
+            'unidade': prod.unidade,
+            'movimentacao': mov_str,
+            'quantidade_estoque': prod.quantidade,
+        })
+        
     if request.method == 'POST':
         try:
             data = json.loads(request.body)
             itens_enviados = data.get('itens', [])
             
-            hoje = timezone.localtime(timezone.now()).date()
             relatorio_itens = []
             
             for item in itens_enviados:
                 prod_id = item.get('produto_id')
                 qtd_fisica = item.get('quantidade_fisica')
-                item_saiu = item.get('item_saiu', '').strip()
+                observacao = item.get('observacao', '').strip()
+                mov_val = item.get('movimentacao', '0')
                 
                 prod = get_object_or_404(Produto, pk=prod_id)
                 qtd_sistema = prod.quantidade
                 
-                # Se não preencheu, assume que está igual ao sistema (diferença zero)
-                val_fisico = int(qtd_fisica) if (qtd_fisica is not None and str(qtd_fisica).strip() != '') else qtd_sistema
-                diferenca = val_fisico - qtd_sistema
+                val_fisico = int(qtd_fisica) if (qtd_fisica is not None and str(qtd_fisica).strip() != '') else None
+                diferenca = (val_fisico - qtd_sistema) if val_fisico is not None else 0
                 
                 relatorio_itens.append({
                     'id': prod.id,
-                    'codigo': prod.id_fabricante or 'N/D',
+                    'codigo': prod.id,
+                    'id_fabricante': prod.id_fabricante or 'N/D',
+                    'localizacao': prod.localizacao or 'N/D',
                     'descricao': prod.descricao,
                     'unidade': prod.unidade,
+                    'movimentacao': mov_val,
                     'qtd_sistema': qtd_sistema,
-                    'qtd_fisica': qtd_fisica,
+                    'qtd_fisica': val_fisico,
                     'diferenca': diferenca,
-                    'item_saiu': item_saiu,
+                    'observacao': observacao,
                 })
                 
             # Cria o relatório manual
             relatorio = RelatorioMovimentacao.objects.create(
                 tipo_periodo='manual',
-                data_inicio=hoje,
-                data_fim=hoje,
+                data_inicio=data_inicio,
+                data_fim=data_fim,
                 dados_json=relatorio_itens,
                 usuario=request.user
             )
@@ -720,11 +791,11 @@ def conferencia_estoque(request):
         except Exception as e:
             return JsonResponse({'success': False, 'message': f'Erro ao salvar conferência: {str(e)}'}, status=500)
             
-    # GET: Carregar produtos para preenchimento manual
-    produtos = Produto.objects.filter(ativo=True).order_by('descricao')
     context = {
-        'produtos': produtos,
-        'hoje': timezone.localtime(timezone.now()).date()
+        'produtos': produtos_dados,
+        'hoje': hoje,
+        'periodo': periodo,
+        'periodo_label': periodo_label,
     }
     return render(request, 'movimentacao/conferencia_estoque.html', context)
 
@@ -806,3 +877,50 @@ def download_xml_nf(request, filename):
     else:
         from django.http import Http404
         raise Http404("Arquivo não encontrado ou formato inválido.")
+
+
+@login_required(login_url='auth')
+def exportar_relatorio_csv(request, pk):
+    import csv
+    from django.http import HttpResponse
+    
+    relatorio = get_object_or_404(RelatorioMovimentacao, pk=pk)
+    
+    response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
+    response['Content-Disposition'] = f'attachment; filename="relatorio_{relatorio.tipo_periodo}_{relatorio.id}.csv"'
+    
+    # UTF-8 BOM para garantir compatibilidade de acentos no Excel
+    response.write(b'\xef\xbb\xbf')
+    
+    writer = csv.writer(response, delimiter=';')
+    writer.writerow(['ITEM', 'COD. FAB', 'DESCRIÇÃO', 'ENTRADA', 'SAÍDA', 'SISTEMA', 'FÍSICO', 'OBSERVAÇÃO'])
+    
+    for index, item in enumerate(relatorio.dados_json):
+        if relatorio.tipo_periodo == 'manual':
+            mov = item.get('movimentacao', '0')
+            entrada = mov.replace('+', '') if '+' in mov else '0'
+            saida = mov.replace('-', '') if '-' in mov else '0'
+            sistema = item.get('qtd_sistema', 0)
+            fisico = item.get('qtd_fisica')
+            if fisico is None:
+                fisico = ''
+            obs = item.get('observacao', '')
+        else:
+            entrada = item.get('entradas', 0)
+            saida = item.get('saidas', 0)
+            sistema = item.get('qtd_atual', 0)
+            fisico = ''
+            obs = item.get('status', '')
+            
+        writer.writerow([
+            index + 1,
+            item.get('id_fabricante', item.get('codigo', 'N/D')),
+            item.get('descricao', '').upper(),
+            entrada,
+            saida,
+            sistema,
+            fisico,
+            obs
+        ])
+        
+    return response

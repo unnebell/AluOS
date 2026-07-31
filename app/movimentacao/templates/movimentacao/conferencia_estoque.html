@@ -4,439 +4,191 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nova Conferência de Estoque - AluOS</title>
-    <!-- Google Fonts Inter & Outfit -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    
+    <title>Relatório de Conferência de Estoque - AluOS</title>
     <style>
-        :root {
-            --primary-color: #10b981;
-            --primary-hover: #059669;
-            --border-color: #cbd5e1;
-            --text-muted: #64748b;
-        }
-
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f8fafc;
-            color: #0f172a;
-            margin: 0;
-            padding: 2rem;
-            line-height: 1.4;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
+            font-family: Arial, sans-serif;
+            color: #000000;
             background-color: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 2rem;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+            margin: 20px;
+            padding: 0;
+            font-size: 11px;
         }
 
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 2px solid #e2e8f0;
-            padding-bottom: 1.5rem;
-            margin-bottom: 1.5rem;
+        .header-container {
+            width: 100%;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #000000;
+            padding-bottom: 10px;
         }
 
-        .company-info {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .company-details h1 {
-            font-family: 'Outfit', sans-serif;
-            font-size: 1.45rem;
-            font-weight: 800;
-            margin: 0;
-            color: #1e293b;
-            letter-spacing: -0.5px;
-        }
-
-        .company-details p {
-            font-size: 0.85rem;
-            color: #64748b;
-            margin: 4px 0 0 0;
-            font-weight: 500;
-        }
-
-        .report-meta {
-            text-align: right;
-        }
-
-        .report-title {
-            font-family: 'Outfit', sans-serif;
-            font-size: 1.4rem;
-            font-weight: 800;
-            color: #0f172a;
-            margin: 0;
+        .header-title {
+            font-size: 16px;
+            font-weight: bold;
             text-transform: uppercase;
-            letter-spacing: -0.3px;
+            margin: 0 0 5px 0;
         }
 
-        .meta-line {
-            font-size: 0.8rem;
-            color: #64748b;
+        .header-meta {
+            font-size: 11px;
             margin: 3px 0;
-        }
-
-        .meta-value {
-            font-weight: 700;
-            color: #1e293b;
-        }
-
-        .actions-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background-color: #f1f5f9;
-            padding: 0.75rem 1rem;
-            border-radius: 8px;
-            border: 1px solid #cbd5e1;
-            margin-bottom: 1.5rem;
-        }
-
-        .btn-action {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background-color: #ffffff;
-            border: 1px solid #cbd5e1;
-            padding: 0.5rem 1rem;
-            border-radius: 8px;
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: #334155;
-            cursor: pointer;
-            text-decoration: none;
-            transition: all 0.2s ease;
-        }
-
-        .btn-action:hover {
-            background-color: #f1f5f9;
-            border-color: #94a3b8;
-            color: #0f172a;
-        }
-
-        .btn-primary-action {
-            background-color: var(--primary-color);
-            color: #ffffff;
-            border-color: var(--primary-color);
-        }
-
-        .btn-primary-action:hover {
-            background-color: var(--primary-hover);
-            color: #ffffff;
-            border-color: var(--primary-hover);
-        }
-
-        .btn-blue {
-            background-color: #3b82f6;
-            color: #ffffff;
-            border-color: #3b82f6;
-        }
-
-        .btn-blue:hover {
-            background-color: #2563eb;
-            color: #ffffff;
-            border-color: #2563eb;
         }
 
         .report-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.82rem;
+            margin-top: 10px;
+        }
+
+        .report-table th, 
+        .report-table td {
+            border: 1px solid #000000;
+            padding: 6px 5px;
             text-align: left;
-            margin-bottom: 1.5rem;
+            vertical-align: middle;
         }
 
         .report-table th {
-            background-color: #f1f5f9;
-            color: #475569;
-            font-weight: 700;
-            padding: 0.75rem 0.5rem;
-            border: 1px solid #e2e8f0;
+            background-color: #f2f2f2;
+            font-weight: bold;
+            text-transform: uppercase;
         }
 
-        .report-table td {
-            padding: 0.5rem 0.5rem;
-            border: 1px solid #e2e8f0;
-            color: #334155;
-        }
-
-        .number-col {
+        .text-center {
             text-align: center;
-            font-weight: 600;
         }
 
-        .input-text-field {
-            width: 95%;
-            padding: 0.4rem 0.6rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            font-family: inherit;
-            color: #334155;
-            transition: border-color 0.15s;
+        .text-right {
+            text-align: right;
         }
 
-        .input-text-field:focus {
-            border-color: #3b82f6;
-            outline: none;
+        .mono {
+            font-family: monospace;
+            font-size: 11px;
         }
 
-        /* Toasts minimalistas */
-        #toastContainer {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
+        /* Impedir quebra de linha na descrição e cortar com reticências */
+        .desc-col {
+            text-transform: uppercase;
+            font-weight: bold;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 380px;
+        }
+
+        .no-print-bar {
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border: 1px solid #ccc;
+            border-radius: 4px;
             display: flex;
-            flex-direction: column;
             gap: 10px;
-            z-index: 9999;
-            pointer-events: none;
+        }
+
+        .btn-print-action {
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            background-color: #ffffff;
+            border: 1px solid #000000;
+            border-radius: 3px;
+        }
+
+        .btn-print-action:hover {
+            background-color: #eeeeee;
         }
 
         @media print {
             .no-print {
                 display: none !important;
             }
-
             body {
-                background-color: #ffffff;
-                padding: 0;
+                margin: 0;
+                font-size: 10px;
             }
-
-            .container {
-                border: none;
-                box-shadow: none;
-                padding: 0;
-                max-width: 100%;
+            .report-table th, 
+            .report-table td {
+                padding: 4px 3px;
             }
-
-            .report-table th {
-                background-color: #f1f5f9 !important;
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
-
-            /* Efeito de folha em branco pontilhada para preencher a lápis */
-            body.print-blank-mode .input-text-field {
-                border: none !important;
-                border-bottom: 1.5px dotted #000000 !important;
-                background-color: transparent !important;
-                color: transparent !important;
-                box-shadow: none !important;
-                border-radius: 0 !important;
+            .desc-col {
+                white-space: nowrap !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+                max-width: 320px !important;
             }
         }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <!-- CSRF Token -->
-        {% csrf_token %}
-
-        <!-- Barra de Ações -->
-        <div class="actions-bar no-print">
-            <div style="font-weight: 700; font-size: 0.9rem; color: #334155; font-family: 'Outfit';">
-                Folha de Auditoria
-            </div>
-            <div style="display: flex; gap: 8px;">
-                <button type="button" id="btn-imprimir-vazia" class="btn-action btn-blue">
-                    <i class="bi bi-printer"></i> Imprimir Folha Vazia (A lápis)
-                </button>
-                <button type="button" id="btn-salvar-conferencia" class="btn-action btn-primary-action">
-                    <i class="bi bi-floppy"></i> Salvar Contagens no Sistema
-                </button>
-                <a href="javascript:window.close();" class="btn-action">
-                    <i class="bi bi-x-lg"></i> Fechar
-                </a>
-            </div>
-        </div>
-
-        <!-- Cabeçalho -->
-        <div class="header">
-            <div class="company-info">
-                <!-- Logo Ebbel -->
-                <img src="{% static 'movimentacao/logo.png' %}" alt="Logo EBBEL" style="height: 60px; width: auto; display: block;">
-                <div class="company-details">
-                    <h1>ESQUADRIAS E BOX BELEM LTDA</h1>
-                    <p>Relatório de Auditoria e Comparação de Movimentação de Estoque</p>
-                </div>
-            </div>
-            
-            <div class="report-meta">
-                <div class="report-title">CONFERÊNCIA DE ESTOQUE</div>
-                <div class="meta-line">Data da Auditoria: <span class="meta-value">{{ hoje|date:"d/m/Y" }}</span></div>
-                <div class="meta-line">Usuário: <span class="meta-value">{{ request.user.username|default:"Sistema" }}</span></div>
-            </div>
-        </div>
-
-        <!-- Tabela -->
-        <table class="report-table">
-            <thead>
-                <tr>
-                    <th style="width: 35px; text-align: center;">ORD</th>
-                    <th style="width: 80px; text-align: center;">CÓDIGO</th>
-                    <th>ITEM / DESCRIÇÃO</th>
-                    <th style="width: 45px; text-align: center;">UND</th>
-                    <th style="width: 100px; text-align: center;">ESTOQUE SISTEMA</th>
-                    <th style="width: 130px; text-align: center;">QTD FÍSICA (LIDO/CONTADO)</th>
-                    <th>ITEM QUE SAIU / OBSERVAÇÕES</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% if produtos %}
-                    {% for prod in produtos %}
-                        <tr class="item-row" data-produto-id="{{ prod.id }}">
-                            <td class="number-col">{{ forloop.counter|stringformat:"02d" }}</td>
-                            <td style="text-align: center; color: #64748b; font-family: monospace;">{{ prod.id_fabricante|default:"N/D" }}</td>
-                            <td style="font-weight: 600; text-transform: uppercase;">{{ prod.descricao }}</td>
-                            <td style="text-align: center; font-weight: 500;">{{ prod.unidade }}</td>
-                            <td class="number-col">{{ prod.quantidade }}</td>
-                            <td style="text-align: center;">
-                                <input type="number" class="input-text-field input-qtd-fisica" style="text-align: center;" placeholder="Contagem">
-                            </td>
-                            <td>
-                                <input type="text" class="input-text-field input-item-saiu" placeholder="Observações de saída...">
-                            </td>
-                        </tr>
-                    {% endfor %}
-                {% else %}
-                    <tr>
-                        <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">
-                            Nenhum produto cadastrado no sistema.
-                        </td>
-                    </tr>
-                {% endif %}
-            </tbody>
-        </table>
+    <!-- Barra de Ações na Tela (oculta ao imprimir) -->
+    <div class="no-print-bar no-print">
+        <button onclick="window.print();" class="btn-print-action" style="background-color: #000000; color: #ffffff;">
+            Imprimir Relatório
+        </button>
+        <button onclick="window.close();" class="btn-print-action">
+            Fechar Aba
+        </button>
     </div>
 
-    <!-- Container de Toasts -->
-    <div id="toastContainer"></div>
+    <!-- Cabeçalho Simples da Planilha -->
+    <div class="header-container">
+        <div class="header-title">Planilha de Conferência de Estoque</div>
+        <div class="header-meta"><strong>Período:</strong> {{ periodo_label }}</div>
+        <div class="header-meta"><strong>Data da Emissão:</strong> {{ hoje|date:"d/m/Y" }} | <strong>Usuário:</strong> {{ request.user.username|default:"Sistema" }}</div>
+    </div>
+
+    <!-- Tabela Principal -->
+    <table class="report-table">
+        <thead>
+            <tr>
+                <th style="width: 50px;" class="text-center">ITEM</th>
+                <th style="width: 110px;" class="text-center">COD. FAB</th>
+                <th>DESCRIÇÃO</th>
+                <th style="width: 80px;" class="text-center">ENTRADA</th>
+                <th style="width: 80px;" class="text-center">SAÍDA</th>
+                <th style="width: 85px;" class="text-center">SISTEMA</th>
+                <th style="width: 100px;" class="text-center">FÍSICO</th>
+                <th>OBSERVAÇÃO</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if produtos %}
+                {% for prod in produtos %}
+                    <tr>
+                        <td class="text-center">{{ forloop.counter }}</td>
+                        <td class="text-center mono">{{ prod.id_fabricante }}</td>
+                        <td class="desc-col">{{ prod.descricao }}</td>
+                        <td class="text-center">
+                            {% if '+' in prod.movimentacao %}{{ prod.movimentacao|slice:"1:" }}{% else %}0{% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if '-' in prod.movimentacao %}{{ prod.movimentacao|slice:"1:" }}{% else %}0{% endif %}
+                        </td>
+                        <td class="text-center">{{ prod.quantidade_estoque }}</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="8" class="text-center" style="padding: 20px;">
+                        Nenhuma movimentação registrada no período selecionado.
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
 
     <script>
-        // ----------------------------------------------------
-        // SISTEMA DE TOASTS
-        // ----------------------------------------------------
-        function showToast(message, type = 'success') {
-            const toast = document.createElement('div');
-            toast.style.padding = '0.75rem 1.25rem';
-            toast.style.borderRadius = '8px';
-            toast.style.color = '#ffffff';
-            toast.style.fontSize = '0.85rem';
-            toast.style.fontWeight = '600';
-            toast.style.fontFamily = "'Outfit', sans-serif";
-            toast.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.1)';
-            toast.style.transition = 'all 0.3s ease';
-            toast.style.opacity = '0';
-            toast.style.transform = 'translateY(10px)';
-            toast.style.display = 'flex';
-            toast.style.alignItems = 'center';
-            toast.style.gap = '8px';
-            toast.style.pointerEvents = 'auto';
-
-            if (type === 'success') {
-                toast.style.backgroundColor = '#10b981';
-            } else if (type === 'error') {
-                toast.style.backgroundColor = '#ef4444';
-            } else {
-                toast.style.backgroundColor = '#3b82f6';
-            }
-
-            let icon = '<i class="bi bi-check-circle-fill"></i>';
-            if (type === 'error') icon = '<i class="bi bi-x-circle-fill"></i>';
-            else if (type === 'info') icon = '<i class="bi bi-info-circle-fill"></i>';
-
-            toast.innerHTML = `${icon} <span>${message}</span>`;
-            const container = document.getElementById('toastContainer');
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.style.opacity = '1';
-                toast.style.transform = 'translateY(0)';
-            }, 50);
-
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(-10px)';
-                setTimeout(() => {
-                    toast.remove();
-                }, 300);
-            }, 3500);
-        }
-
-        // ----------------------------------------------------
-        // IMPRESSÃO DE FOLHA VAZIA
-        // ----------------------------------------------------
-        document.getElementById('btn-imprimir-vazia').addEventListener('click', function() {
-            document.body.classList.add('print-blank-mode');
+        // Dispara o diálogo de impressão automaticamente após carregar
+        window.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => {
                 window.print();
-                document.body.classList.remove('print-blank-mode');
-            }, 200);
-        });
-
-        // ----------------------------------------------------
-        // SALVAR CONFERÊNCIA VIA POST/AJAX
-        // ----------------------------------------------------
-        document.getElementById('btn-salvar-conferencia').addEventListener('click', function() {
-            const rows = document.querySelectorAll('table.report-table tbody tr.item-row');
-            const payloadItens = [];
-
-            rows.forEach(row => {
-                const prodId = row.getAttribute('data-produto-id');
-                const qtdFisicaInput = row.querySelector('.input-qtd-fisica').value;
-                const itemSaiuInput = row.querySelector('.input-item-saiu').value;
-
-                payloadItens.append; // Let's push to list
-                payloadItens.push({
-                    produto_id: prodId,
-                    quantidade_fisica: qtdFisicaInput === '' ? null : parseInt(qtdFisicaInput),
-                    item_saiu: itemSaiuInput
-                });
-            });
-
-            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-
-            showToast('Salvando conferência física...', 'info');
-
-            fetch('{% url "conferencia_estoque" %}', {
-                method: 'POST',
-                body: JSON.stringify({ itens: payloadItens }),
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': csrfToken
-                }
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    showToast(data.message, 'success');
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1200);
-                } else {
-                    showToast(data.message || 'Erro ao salvar a conferência.', 'error');
-                }
-            })
-            .catch(error => {
-                console.error(error);
-                showToast('Erro de comunicação com o servidor.', 'error');
-            });
+            }, 300);
         });
     </script>
 </body>

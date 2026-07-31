@@ -893,12 +893,29 @@
 
                 <!-- Card 2: Conferência de Estoque Manual -->
                 <div style="background-color: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); height: fit-content;">
-                    <h3 style="font-family: 'Outfit'; font-weight: 700; font-size: 1.15rem; margin-bottom: 0.25rem; color: #1e293b;">Nova Conferência de Estoque</h3>
-                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">Emita uma folha de contagem vazia com coluna de saídas para preencher a lápis ou digitar as contagens físicas.</p>
+                    <h3 style="font-family: 'Outfit'; font-weight: 700; font-size: 1.15rem; margin-bottom: 0.25rem; color: #1e293b;">Relatório de Conferência Manual</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">Gere e imprima uma folha de contagem física simples com base na movimentação de períodos anteriores.</p>
 
-                    <a href="{% url 'conferencia_estoque' %}" target="_blank" class="btn-erp btn-erp-primary" style="width: 100%; height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; border-radius: 8px; background-color: #10b981; border-color: #10b981; text-decoration: none;">
-                        <i class="bi bi-file-earmark-ruled"></i> Emitir Folha de Conferência
-                    </a>
+                    <form action="{% url 'conferencia_estoque' %}" method="GET" target="_blank">
+                        <div style="margin-bottom: 1.25rem;">
+                            <label style="font-weight: 700; font-size: 0.85rem; color: #475569; display: block; margin-bottom: 0.5rem;">PERÍODO DE MOVIMENTAÇÃO</label>
+                            <!-- Custom Dropdown Período -->
+                            <div class="custom-dropdown" id="dropdown-periodo-conferencia" style="width: 100%; height: 38px; z-index: 140;">
+                                <input type="hidden" name="periodo" id="input-periodo-conferencia" value="diario">
+                                <div class="dropdown-trigger" style="width: 100%; height: 100%;">
+                                    <span id="trigger-periodo-conferencia-label">Diário</span>
+                                </div>
+                                <div class="dropdown-menu" style="width: 100%;">
+                                    <div class="dropdown-item selected" data-value="diario">Diário</div>
+                                    <div class="dropdown-item" data-value="semanal">Semanal</div>
+                                    <div class="dropdown-item" data-value="mensal">Mensal</div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-erp btn-erp-primary" style="width: 100%; height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; border-radius: 8px; background-color: #10b981; border-color: #10b981;">
+                            <i class="bi bi-printer"></i> Gerar e Imprimir Relatório
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>
@@ -1118,6 +1135,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initCustomDropdown('dropdown-mes');
     initCustomDropdown('dropdown-ano');
     initCustomDropdown('dropdown-periodo-relatorio');
+    initCustomDropdown('dropdown-periodo-conferencia');
 
     document.addEventListener('click', function() {
         document.querySelectorAll('.dropdown-menu').forEach(m => m.style.display = 'none');
@@ -2101,9 +2119,17 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(data => {
                 if (data.success) {
                     showToast(data.message, 'success');
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1000);
+                    // Atualiza dinamicamente a tabela de relatórios sem recarregar toda a página
+                    fetch(window.location.href)
+                    .then(res => res.text())
+                    .then(html => {
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, 'text/html');
+                        const newTableBody = doc.getElementById('relatorios-historico-body');
+                        if (newTableBody) {
+                            document.getElementById('relatorios-historico-body').innerHTML = newTableBody.innerHTML;
+                        }
+                    });
                 } else {
                     showToast(data.message || 'Erro ao gerar o relatório.', 'error');
                 }
