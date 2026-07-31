@@ -13,6 +13,64 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Folhas de Estilo Comuns -->
     <link rel="stylesheet" href="{% static 'css/global.css' %}">
+    
+    <!-- Tema Dinâmico do ERP AluOS -->
+    {% if company_settings %}
+        {% if company_settings.tema == 'dark' %}
+            <style>
+                :root {
+                    --bg-color: #0f172a !important;
+                    --card-bg: #1e293b !important;
+                    --border-color: #334155 !important;
+                    --text-main: #f8fafc !important;
+                    --text-muted: #94a3b8 !important;
+                }
+                body {
+                    background-color: #0f172a !important;
+                    color: #f8fafc !important;
+                }
+                .sidebar, .panel-card, .erp-table-wrapper, .erp-table, .config-stat-card, .config-sidebar {
+                    background-color: #1e293b !important;
+                    border-color: #334155 !important;
+                    color: #f8fafc !important;
+                }
+                .erp-table th {
+                    background-color: #334155 !important;
+                    color: #94a3b8 !important;
+                }
+                .erp-table td, .erp-table th {
+                    border-bottom-color: #334155 !important;
+                    color: #f8fafc !important;
+                }
+                .clickable-row:hover, .erp-table tbody tr:hover {
+                    background-color: #334155 !important;
+                }
+                .produtos-page-title, .panel-title {
+                    color: #ffffff !important;
+                }
+                .search-box-input {
+                    background-color: #1e293b !important;
+                    border-color: #334155 !important;
+                    color: #ffffff !important;
+                }
+            </style>
+        {% elif company_settings.tema == 'emerald' %}
+            <style>
+                :root {
+                    --primary-color: #10b981 !important;
+                    --primary-hover: #059669 !important;
+                }
+            </style>
+        {% elif company_settings.tema == 'orange' %}
+            <style>
+                :root {
+                    --primary-color: #f97316 !important;
+                    --primary-hover: #ea580c !important;
+                }
+            </style>
+        {% endif %}
+    {% endif %}
+    
     {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -33,36 +91,46 @@
                     <span class="nav-label">Dashboard</span>
                 </a>
             </li>
+            {% if perms.clientes.view_cliente %}
             <li class="nav-item">
                 <a href="{% url 'clientes' %}" class="nav-link {% if request.resolver_match.url_name == 'clientes' or request.resolver_match.url_name == 'cliente_detalhe' or request.resolver_match.url_name == 'cliente_novo' %}active{% endif %}" title="Clientes">
                     <span class="icon-box"><i class="bi bi-people" aria-hidden="true"></i></span>
                     <span class="nav-label">Clientes</span>
                 </a>
             </li>
+            {% endif %}
+            {% if perms.produtos.view_produto %}
             <li class="nav-item">
                 <a href="{% url 'produtos' %}" class="nav-link {% if request.resolver_match.url_name == 'produtos' %}active{% endif %}" title="Produtos">
                     <span class="icon-box"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
                     <span class="nav-label">Produtos</span>
                 </a>
             </li>
+            {% endif %}
+            {% if perms.produtos.add_movimentacao or perms.movimentacao.view_relatoriomovimentacao %}
             <li class="nav-item">
                 <a href="{% url 'movimentacao' %}" class="nav-link {% if request.resolver_match.url_name == 'movimentacao' %}active{% endif %}" title="Movimentação">
                     <span class="icon-box"><i class="bi bi-arrow-left-right" aria-hidden="true"></i></span>
                     <span class="nav-label">Movimentação</span>
                 </a>
             </li>
+            {% endif %}
+            {% if perms.ordem_servico.view_ordemservico %}
             <li class="nav-item">
                 <a href="{% url 'ordem_servico' %}" class="nav-link {% if request.resolver_match.url_name == 'ordem_servico' %}active{% endif %}" title="Ordem de Serviço">
                     <span class="icon-box"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
                     <span class="nav-label">Ordem de Serviço</span>
                 </a>
             </li>
+            {% endif %}
+            {% if request.user.is_superuser %}
             <li class="nav-item">
                 <a href="{% url 'configuracoes' %}" class="nav-link {% if request.resolver_match.url_name == 'configuracoes' %}active{% endif %}" title="Configurações">
                     <span class="icon-box"><i class="bi bi-gear" aria-hidden="true"></i></span>
                     <span class="nav-label">Configurações</span>
                 </a>
             </li>
+            {% endif %}
         </ul>
 
         <!-- Botão de Sair -->

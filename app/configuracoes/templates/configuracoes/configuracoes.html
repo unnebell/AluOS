@@ -4,16 +4,615 @@
 {% block title %}Configurações - AluOS{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'core/css/style-dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'produtos/css/style-produtos.css' %}">
+    <style>
+        /* Estilos específicos para harmonização da área de configurações */
+        .config-main-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .config-tabs-nav {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 0px;
+            margin-bottom: 1.5rem;
+        }
+
+        .config-tab-link {
+            padding: 0.75rem 1.25rem;
+            text-decoration: none;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .config-tab-link:hover {
+            color: #0f172a;
+        }
+
+        .config-tab-link.active {
+            color: #6366f1;
+            border-bottom-color: #6366f1;
+        }
+
+        /* Configuração de abas de painel */
+        .config-tab-panel {
+            display: none;
+        }
+
+        .config-tab-panel.active {
+            display: block;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        /* Linhas da tabela como links clicáveis */
+        .clickable-row {
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        .clickable-row:hover {
+            background-color: #f8fafc !important;
+        }
+
+        /* Cards rápidos de estatísticas seguindo o padrão */
+        .config-stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .config-stat-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+        }
+
+        .config-stat-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            background: rgba(99, 102, 241, 0.08);
+            color: #6366f1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+        }
+
+        .config-stat-details {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .config-stat-number {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.1;
+        }
+
+        .config-stat-text {
+            font-size: 0.78rem;
+            color: #64748b;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        /* Badges e Status */
+        .status-badge {
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+
+        .status-active { background: #d1fae5; color: #065f46; }
+        .status-inactive { background: #fee2e2; color: #991b1b; }
+        
+        .perm-badge { background: #f1f5f9; color: #475569; }
+        .perm-admin { background: #e0e7ff; color: #4338ca; }
+
+        /* Formulários nas Configurações */
+        .config-panel-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+            max-width: 650px;
+        }
+
+        .form-row {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 0.4rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            font-family: inherit;
+            font-size: 0.85rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            outline: none;
+            background: #ffffff;
+            color: #1e293b;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+
+        /* Seleção de Temas (Grid de Opções) */
+        .themes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .theme-option {
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .theme-option:hover {
+            border-color: #cbd5e1;
+            background: #f8fafc;
+        }
+
+        .theme-option.selected {
+            border-color: #6366f1;
+            background: rgba(99, 102, 241, 0.04);
+            font-weight: 700;
+        }
+
+        .theme-preview-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            margin: 0 auto 0.75rem auto;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
-    <!-- Seção de Configurações -->
-    <section class="chart-card">
-        <h2 class="chart-title">Configurações</h2>
-        <p class="chart-description">Preferências de sistema, controle de acessos e configurações gerais.</p>
-        <div class="chart-placeholder">
-            Módulo de Configurações em desenvolvimento...
+<div class="config-main-container">
+    <!-- Cabeçalho Padrão do Projeto -->
+    <div class="produtos-header-section">
+        <div class="header-row-1">
+            <div>
+                <h1 class="produtos-page-title">Configurações Gerais</h1>
+                <p class="produtos-page-subtitle">Ajuste preferências de funcionamento e gerencie privilégios dos usuários.</p>
+            </div>
+            {% if request.user.is_superuser %}
+                <button class="btn-erp btn-erp-primary" id="btn-criar-usuario-modal">
+                    <i class="bi bi-person-plus-fill"></i> Novo Usuário
+                </button>
+            {% endif %}
         </div>
-    </section>
+    </div>
+
+    <!-- Navegação de Abas Internas -->
+    <nav class="config-tabs-nav" aria-label="Menu de Configurações">
+        <span class="config-tab-link active" data-target="tab-usuarios">Usuários e Permissões</span>
+        <span class="config-tab-link" data-target="tab-empresa">Dados da Empresa</span>
+        <span class="config-tab-link" data-target="tab-aparencia">Aparência & Temas</span>
+    </nav>
+
+    <!-- ABA 1: USUÁRIOS E PERMISSÕES -->
+    <div class="config-tab-panel active" id="tab-usuarios">
+        <!-- Estatísticas Rápidas -->
+        <div class="config-stats-row">
+            <div class="config-stat-card">
+                <div class="config-stat-icon"><i class="bi bi-people-fill"></i></div>
+                <div class="config-stat-details">
+                    <span class="config-stat-number">{{ usuarios|length }}</span>
+                    <span class="config-stat-text">Total de Usuários</span>
+                </div>
+            </div>
+            <div class="config-stat-card">
+                <div class="config-stat-icon" style="background: rgba(16, 185, 129, 0.08); color: #10b981;"><i class="bi bi-person-check-fill"></i></div>
+                <div class="config-stat-details">
+                    <span class="config-stat-number">{{ total_ativos }}</span>
+                    <span class="config-stat-text">Usuários Ativos</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Listagem Principal de Usuários (Tabela Padrão do Projeto) -->
+        <div class="erp-table-wrapper" style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #ffffff;">
+            <div class="erp-table-scroll">
+                <table class="erp-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 180px;">Usuário (Login)</th>
+                            <th>Nome Completo</th>
+                            <th>E-mail</th>
+                            <th style="width: 200px;">Nível de Acesso</th>
+                            <th style="width: 120px; text-align: center;">Status</th>
+                            <th style="width: 100px; text-align: center;">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if usuarios %}
+                            {% for u in usuarios %}
+                                <tr class="clickable-row" onclick="window.location.href='{% url 'configuracoes_usuario_detalhe' u.id %}'">
+                                    <td style="font-weight: 700; color: #0f172a;">{{ u.username }}</td>
+                                    <td style="font-weight: 500;">{{ u.get_full_name|default:"-" }}</td>
+                                    <td style="color: #475569;">{{ u.email|default:"-" }}</td>
+                                    <td>
+                                        {% if u.is_superuser %}
+                                            <span class="status-badge perm-admin">Administrador Geral</span>
+                                        {% elif u.is_staff %}
+                                            <span class="status-badge perm-badge" style="background: #fef3c7; color: #d97706;">Gerente</span>
+                                        {% else %}
+                                            <span class="status-badge perm-badge">Operador</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align: center;">
+                                        {% if u.is_active %}
+                                            <span class="status-badge status-active">Ativo</span>
+                                        {% else %}
+                                            <span class="status-badge status-inactive">Inativo</span>
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align: center;" onclick="event.stopPropagation();">
+                                        <a href="{% url 'configuracoes_usuario_detalhe' u.id %}" class="btn-action" style="padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1; text-decoration: none; color: #334155; font-size: 0.8rem; font-weight: 600;" title="Ajustar Usuário e Permissões">
+                                            <i class="bi bi-sliders"></i> Ajustar
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: #64748b; padding: 3rem 1rem;">
+                                    <i class="bi bi-people" style="font-size: 2rem; display: block; margin-bottom: 0.5rem; color: #94a3b8;"></i>
+                                    Nenhum usuário cadastrado no sistema.
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABA 2: DADOS DA EMPRESA -->
+    <div class="config-tab-panel" id="tab-empresa">
+        <div class="config-panel-card">
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px;">
+                <i class="bi bi-building" style="color: #6366f1;"></i> Dados Cadastrais da Empresa
+            </h3>
+            <form id="form-config-empresa">
+                <div class="form-row">
+                    <label class="form-label" for="emp-razao">Razão Social</label>
+                    <input type="text" class="form-input" id="emp-razao" value="{{ company_settings.razao_social }}" required>
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="emp-fantasia">Nome Fantasia</label>
+                    <input type="text" class="form-input" id="emp-fantasia" value="{{ company_settings.nome_fantasia }}" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem;">
+                    <div class="form-row">
+                        <label class="form-label" for="emp-cnpj">CNPJ</label>
+                        <input type="text" class="form-input" id="emp-cnpj" value="{{ company_settings.cnpj }}" required placeholder="00.000.000/0001-00">
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label" for="emp-fone">Telefone</label>
+                        <input type="text" class="form-input" id="emp-fone" value="{{ company_settings.telefone }}" required placeholder="(00) 0000-0000">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label class="form-label" for="emp-endereco">Endereço Comercial</label>
+                    <input type="text" class="form-input" id="emp-endereco" value="{{ company_settings.endereco }}" required>
+                </div>
+                
+                <div style="border-top: 1px solid #e2e8f0; padding-top: 1.25rem; display: flex; justify-content: flex-end; margin-top: 1.5rem;">
+                    <button type="submit" class="btn-erp btn-erp-primary">
+                        <i class="bi bi-floppy"></i> Salvar Dados da Empresa
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ABA 3: APARÊNCIA & TEMAS -->
+    <div class="config-tab-panel" id="tab-aparencia">
+        <div class="config-panel-card">
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
+                <i class="bi bi-palette" style="color: #6366f1;"></i> Tema e Cores do Sistema
+            </h3>
+            <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 1.5rem;">Selecione o esquema de cores que será aplicado globalmente para todos os usuários do ERP.</p>
+            
+            <form id="form-config-tema">
+                <input type="hidden" id="input-selected-theme" value="{{ company_settings.tema|default:'padrao' }}">
+                <div class="themes-grid">
+                    <!-- Tema Padrão -->
+                    <div class="theme-option {% if company_settings.tema == 'padrao' or not company_settings.tema %}selected{% endif %}" data-theme="padrao">
+                        <div class="theme-preview-dot" style="background: #6366f1;"></div>
+                        <span style="font-size: 0.8rem;">Padrão Indigo</span>
+                    </div>
+                    <!-- Tema Escuro -->
+                    <div class="theme-option {% if company_settings.tema == 'dark' %}selected{% endif %}" data-theme="dark">
+                        <div class="theme-preview-dot" style="background: #0f172a; border-color: #334155;"></div>
+                        <span style="font-size: 0.8rem;">Modo Escuro</span>
+                    </div>
+                    <!-- Tema Emerald -->
+                    <div class="theme-option {% if company_settings.tema == 'emerald' %}selected{% endif %}" data-theme="emerald">
+                        <div class="theme-preview-dot" style="background: #10b981;"></div>
+                        <span style="font-size: 0.8rem;">Verde Esmeralda</span>
+                    </div>
+                    <!-- Tema Laranja -->
+                    <div class="theme-option {% if company_settings.tema == 'orange' %}selected{% endif %}" data-theme="orange">
+                        <div class="theme-preview-dot" style="background: #f97316;"></div>
+                        <span style="font-size: 0.8rem;">Laranja AluOS</span>
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid #e2e8f0; padding-top: 1.25rem; display: flex; justify-content: flex-end;">
+                    <button type="submit" class="btn-erp btn-erp-primary">
+                        <i class="bi bi-shield-check"></i> Aplicar Tema
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Rápido para Criar Usuário (Apenas Usuário/Senha inicial) -->
+<div id="modal-criar-usuario" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: #ffffff; border-radius: 12px; width: 100%; max-width: 400px; border: 1px solid #e2e8f0; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); overflow: hidden;">
+        <div style="background: #f8fafc; padding: 1.25rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 1.1rem; font-weight: 700; color: #0f172a; margin: 0;">Novo Usuário</h3>
+            <button id="btn-fechar-modal" style="background: none; border: none; font-size: 1.25rem; cursor: pointer; color: #64748b;">&times;</button>
+        </div>
+        <form id="form-criar-usuario-novo" style="padding: 1.5rem;">
+            <div style="margin-bottom: 1.25rem;">
+                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 0.4rem;">Nome de Usuário (Login)</label>
+                <input type="text" id="input-new-username" required style="width: 100%; padding: 0.6rem 0.85rem; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-family: inherit; font-size: 0.85rem;" autocomplete="username">
+            </div>
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 0.4rem;">Senha Inicial</label>
+                <input type="password" id="input-new-password" required style="width: 100%; padding: 0.6rem 0.85rem; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; font-family: inherit; font-size: 0.85rem;" autocomplete="new-password">
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #e2e8f0; padding-top: 1rem; margin-top: 1rem;">
+                <button type="button" id="btn-cancelar-modal" class="btn-erp">Cancelar</button>
+                <button type="submit" class="btn-erp btn-erp-primary">Prosseguir</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Container de Toasts -->
+<div id="toast-container" style="position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 9999;"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('modal-criar-usuario');
+    const btnOpen = document.getElementById('btn-criar-usuario-modal');
+    const btnClose = document.getElementById('btn-fechar-modal');
+    const btnCancel = document.getElementById('btn-cancelar-modal');
+    const form = document.getElementById('form-criar-usuario-novo');
+    const csrfToken = '{{ csrf_token }}';
+
+    // ----------------------------------------------------
+    // LÓGICA DE ABAS (TABS)
+    // ----------------------------------------------------
+    const tabLinks = document.querySelectorAll('.config-tab-link');
+    const tabPanels = document.querySelectorAll('.config-tab-panel');
+
+    tabLinks.forEach(link => {
+        link.addEventListener('click', function() {
+            if (this.style.cursor === 'not-allowed') return;
+            
+            tabLinks.forEach(l => l.classList.remove('active'));
+            tabPanels.forEach(p => p.classList.remove('active'));
+
+            this.classList.add('active');
+            const target = this.getAttribute('data-target');
+            document.getElementById(target).classList.add('active');
+        });
+    });
+
+    // ----------------------------------------------------
+    // TOAST FEEDBACK
+    // ----------------------------------------------------
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.style.cssText = `
+            background: #ffffff;
+            border-left: 4px solid ${type === 'success' ? '#10b981' : '#ef4444'};
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            color: #1f2937;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.3s;
+        `;
+        toast.innerHTML = `${type === 'success' ? '✅' : '❌'} <span>${message}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.transform = 'translateY(0)';
+            toast.style.opacity = '1';
+        }, 50);
+
+        setTimeout(() => {
+            toast.style.transform = 'translateY(-20px)';
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    // ----------------------------------------------------
+    // MODAL NOVO USUÁRIO
+    // ----------------------------------------------------
+    if (btnOpen) {
+        btnOpen.addEventListener('click', () => {
+            form.reset();
+            modal.style.display = 'flex';
+        });
+    }
+
+    function closeModal() {
+        modal.style.display = 'none';
+    }
+
+    if (btnClose) btnClose.addEventListener('click', closeModal);
+    if (btnCancel) btnCancel.addEventListener('click', closeModal);
+
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const username = document.getElementById('input-new-username').value;
+        const senha = document.getElementById('input-new-password').value;
+
+        fetch("{% url 'configuracoes_criar_usuario' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ username, senha })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, 'success');
+                closeModal();
+                setTimeout(() => {
+                    window.location.href = data.redirect_url;
+                }, 1000);
+            } else {
+                showToast(data.message || 'Erro ao criar usuário.', 'error');
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast('Erro interno de conexão.', 'error');
+        });
+    });
+
+    // ----------------------------------------------------
+    // SALVAR DADOS DA EMPRESA
+    // ----------------------------------------------------
+    const formEmpresa = document.getElementById('form-config-empresa');
+    formEmpresa.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const payload = {
+            razao_social: document.getElementById('emp-razao').value,
+            nome_fantasia: document.getElementById('emp-fantasia').value,
+            cnpj: document.getElementById('emp-cnpj').value,
+            telefone: document.getElementById('emp-fone').value,
+            endereco: document.getElementById('emp-endereco').value
+        };
+
+        fetch("{% url 'configuracoes_salvar_empresa' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, 'success');
+            } else {
+                showToast(data.message || 'Erro ao salvar dados.', 'error');
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast('Erro de conexão com o servidor.', 'error');
+        });
+    });
+
+    // ----------------------------------------------------
+    // SELEÇÃO DE TEMA (APARÊNCIA)
+    // ----------------------------------------------------
+    const themeOptions = document.querySelectorAll('.theme-option');
+    const inputTheme = document.getElementById('input-selected-theme');
+
+    themeOptions.forEach(opt => {
+        opt.addEventListener('click', function() {
+            themeOptions.forEach(o => o.classList.remove('selected'));
+            this.classList.add('selected');
+            inputTheme.value = this.getAttribute('data-theme');
+        });
+    });
+
+    const formTema = document.getElementById('form-config-tema');
+    formTema.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const tema = inputTheme.value;
+
+        fetch("{% url 'configuracoes_salvar_tema' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ tema })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, 'success');
+                setTimeout(() => window.location.reload(), 1000);
+            } else {
+                showToast(data.message || 'Erro ao aplicar tema.', 'error');
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast('Erro de conexão com o servidor.', 'error');
+        });
+    });
+});
+</script>
 {% endblock %}
