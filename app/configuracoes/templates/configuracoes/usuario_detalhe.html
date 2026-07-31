@@ -1,0 +1,832 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Ajustar Usuário - {{ target_user.username }} - AluOS{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'produtos/css/style-produtos.css' %}">
+    <style>
+        /* Estilos específicos para a tela de Ajustes de Usuário */
+        .detalhe-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @media (max-width: 900px) {
+            .detalhe-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+            height: fit-content;
+        }
+
+        .panel-card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0f172a;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Formulários */
+        .form-row {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 0.35rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.6rem 0.85rem;
+            font-family: inherit;
+            font-size: 0.85rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            outline: none;
+            background: #ffffff;
+            color: #1e293b;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+
+        .form-input:disabled {
+            background-color: #f1f5f9;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+        /* Switch Status */
+        .switch-container {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .switch-input {
+            display: none;
+        }
+
+        .switch-slider {
+            width: 42px;
+            height: 22px;
+            background: #cbd5e1;
+            border-radius: 11px;
+            position: relative;
+            transition: all 0.2s;
+        }
+
+        .switch-slider:before {
+            content: "";
+            width: 16px;
+            height: 16px;
+            background: #ffffff;
+            border-radius: 50%;
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            transition: all 0.2s;
+        }
+
+        .switch-input:checked + .switch-slider {
+            background: #10b981;
+        }
+
+        .switch-input:checked + .switch-slider:before {
+            left: 23px;
+        }
+
+        /* Abas internas do Painel de Permissões */
+        .tabs-header {
+            display: flex;
+            gap: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-link {
+            padding: 0.6rem 0.5rem;
+            text-decoration: none;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 0.85rem;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab-link.active {
+            color: #6366f1;
+            border-bottom-color: #6366f1;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        /* Estilo para as Sub-abas de Cargos */
+        .sub-tab-link {
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0.45rem 0.9rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #64748b;
+            background: #f1f5f9;
+            user-select: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sub-tab-link:hover {
+            color: #0f172a;
+            background: #e2e8f0;
+        }
+
+        .sub-tab-link.active {
+            color: #ffffff;
+            background: #0f172a;
+        }
+
+        .sub-tab-content {
+            display: none;
+        }
+
+        .sub-tab-content.active {
+            display: block;
+            animation: fadeIn 0.2s ease-out;
+        }
+
+        /* Checkbox Layout */
+        .perm-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .perm-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 1rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            transition: border-color 0.2s;
+            cursor: pointer;
+        }
+
+        .perm-card:hover {
+            border-color: #cbd5e1;
+            background: #f1f5f9;
+        }
+
+        .perm-checkbox {
+            width: 18px;
+            height: 18px;
+            accent-color: #6366f1;
+            cursor: pointer;
+            margin-top: 2px;
+        }
+
+        .perm-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .perm-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .perm-desc {
+            font-size: 0.76rem;
+            color: #64748b;
+            margin-top: 2px;
+            line-height: 1.35;
+        }
+
+        /* Timeline de Auditoria */
+        .audit-timeline {
+            position: relative;
+            padding-left: 20px;
+        }
+
+        .audit-timeline:before {
+            content: "";
+            position: absolute;
+            top: 6px;
+            left: 4px;
+            width: 2px;
+            height: calc(100% - 12px);
+            background: #e2e8f0;
+        }
+
+        .audit-item {
+            position: relative;
+            margin-bottom: 1.25rem;
+        }
+
+        .audit-dot {
+            position: absolute;
+            top: 4px;
+            left: -20px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #94a3b8;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 0 2px #cbd5e1;
+        }
+
+        .audit-item.movimentacao .audit-dot { background: #6366f1; box-shadow: 0 0 0 2px #a5b4fc; }
+        .audit-item.alteracao .audit-dot { background: #f59e0b; box-shadow: 0 0 0 2px #fde68a; }
+        .audit-item.relatorio .audit-dot { background: #10b981; box-shadow: 0 0 0 2px #a7f3d0; }
+
+        .audit-meta {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #64748b;
+        }
+
+        .audit-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 2px 0;
+        }
+
+        .audit-desc {
+            font-size: 0.78rem;
+            color: #475569;
+            line-height: 1.35;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="config-main-container">
+    <!-- Cabeçalho Padrão com Botão Voltar -->
+    <div class="produtos-header-section">
+        <div class="header-row-1">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <a href="{% url 'configuracoes' %}" class="btn-back">
+                    <i class="bi bi-arrow-left"></i> Voltar
+                </a>
+                <div>
+                    <h1 class="produtos-page-title">Perfil e Acessos: {{ target_user.username }}</h1>
+                    <p class="produtos-page-subtitle">Gerencie dados cadastrais, redefina senhas e controle permissões específicas.</p>
+                </div>
+            </div>
+            {% if is_admin_geral %}
+                <span class="status-badge perm-admin" style="font-size: 0.8rem; padding: 0.4rem 0.8rem; border-radius: 8px;">
+                    <i class="bi bi-shield-lock-fill"></i> Administrador Geral
+                </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Grid Principal de Ajustes -->
+    <div class="detalhe-grid">
+        <!-- Coluna Esquerda: Cadastro & Senha -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <!-- Card de Dados Pessoais -->
+            <div class="panel-card">
+                <h3 class="panel-card-title"><i class="bi bi-person-lines-fill"></i> Cadastro do Operador</h3>
+                <form id="form-cadastro-usuario">
+                    <div class="form-row">
+                        <label class="form-label" for="user-login">Login de Usuário</label>
+                        <input type="text" class="form-input" id="user-login" value="{{ target_user.username }}" disabled>
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label" for="user-first-name">Nome</label>
+                        <input type="text" class="form-input" id="user-first-name" value="{{ target_user.first_name }}">
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label" for="user-last-name">Sobrenome</label>
+                        <input type="text" class="form-input" id="user-last-name" value="{{ target_user.last_name }}">
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label" for="user-email">E-mail</label>
+                        <input type="email" class="form-input" id="user-email" value="{{ target_user.email }}">
+                    </div>
+                    
+                    <div class="form-row" style="margin-top: 1.25rem; margin-bottom: 1.25rem;">
+                        <label class="form-label">Status da Conta</label>
+                        <label class="switch-container">
+                            <input type="checkbox" class="switch-input" id="user-active" {% if target_user.is_active %}checked{% endif %}>
+                            <span class="switch-slider"></span>
+                            <span style="font-size: 0.85rem; font-weight: 600;" id="user-active-label">
+                                {% if target_user.is_active %}Ativo{% else %}Inativo{% endif %}
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="form-row" style="margin-top: 1.25rem; margin-bottom: 1.25rem;">
+                        <label class="form-label">Administrador Geral (Acesso Total)</label>
+                        <label class="switch-container">
+                            <input type="checkbox" class="switch-input" id="user-superuser" {% if target_user.is_superuser %}checked{% endif %}>
+                            <span class="switch-slider"></span>
+                            <span style="font-size: 0.85rem; font-weight: 600;" id="user-superuser-label">
+                                {% if target_user.is_superuser %}Sim{% else %}Não{% endif %}
+                            </span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn-erp btn-erp-primary" style="width: 100%;">
+                        <i class="bi bi-floppy"></i> Salvar Dados
+                    </button>
+                    
+                    {% if target_user != request.user %}
+                        <div style="margin-top: 1rem; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
+                            <button type="button" id="btn-excluir-usuario" class="btn-erp btn-erp-danger" style="width: 100%;">
+                                <i class="bi bi-trash3-fill"></i> Excluir Conta do Usuário
+                            </button>
+                        </div>
+                    {% endif %}
+                </form>
+            </div>
+
+            <!-- Card de Redefinição de Senha -->
+            <div class="panel-card">
+                <h3 class="panel-card-title"><i class="bi bi-key-fill"></i> Alterar Senha</h3>
+                <form id="form-senha-usuario">
+                    <div class="form-row">
+                        <label class="form-label" for="new-pass">Nova Senha</label>
+                        <input type="password" class="form-input" id="new-pass" required autocomplete="new-password">
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label" for="confirm-pass">Confirmar Nova Senha</label>
+                        <input type="password" class="form-input" id="confirm-pass" required autocomplete="new-password">
+                    </div>
+                    <button type="submit" class="btn-erp btn-erp-primary" style="width: 100%;">
+                        <i class="bi bi-shield-check"></i> Atualizar Senha
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Coluna Direita: Permissões e Auditoria por Abas -->
+        <div class="panel-card">
+            <!-- Cabeçalho das Abas -->
+            <div class="tabs-header">
+                <span class="tab-link active" data-tab="tab-permissoes-conteudo"><i class="bi bi-shield-lock"></i> Permissões de Acesso</span>
+                <span class="tab-link" data-tab="tab-historico-conteudo"><i class="bi bi-clock-history"></i> Histórico de Auditoria</span>
+            </div>
+
+            <!-- CONTEÚDO: PERMISSÕES -->
+            <div class="tab-content active" id="tab-permissoes-conteudo">
+                {% if is_admin_geral %}
+                    <div style="padding: 1.5rem; background: #e0e7ff; border: 1px solid #c7d2fe; border-radius: 10px; color: #3730a3; margin-bottom: 1.5rem;">
+                        <h4 style="font-weight: 700; margin-bottom: 4px;"><i class="bi bi-shield-check"></i> Superusuário Ativo</h4>
+                        <p style="font-size: 0.8rem; line-height: 1.4;">Este usuário é um Administrador Geral. Ele possui todas as permissões liberadas implicitamente no sistema. Para revogar permissões específicas, você deve desativar a permissão de administrador geral.</p>
+                    </div>
+                {% endif %}
+
+                <form id="form-permissoes-usuario">
+                    <!-- Menu / Guia de Mini-seções por Cargo -->
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px;">
+                        <span class="sub-tab-link active" data-subtab="subtab-almoxarifado">
+                            <i class="bi bi-box-seam"></i> Almoxarifado
+                        </span>
+                        <span class="sub-tab-link" data-subtab="subtab-comercial">
+                            <i class="bi bi-people"></i> Comercial & Vendas
+                        </span>
+                        <span class="sub-tab-link" data-subtab="subtab-gestao">
+                            <i class="bi bi-file-earmark-text"></i> Gestão & Operações
+                        </span>
+                    </div>
+
+                    <!-- Conteúdo Cargo: Almoxarifado / Controle de Estoque -->
+                    <div id="subtab-almoxarifado" class="sub-tab-content active" style="margin-bottom: 1.5rem;">
+                        <h4 style="font-size: 0.9rem; font-weight: 700; color: #0f172a; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 6px;">
+                            <i class="bi bi-box-seam" style="color: #6366f1;"></i> Almoxarifado (Catálogo & Controle de Estoque)
+                        </h4>
+                        <div class="perm-grid">
+                            {% for p in permissoes_visual.produtos %}
+                                <label class="perm-card">
+                                    <input type="checkbox" name="permissoes" value="{{ p.codename }}" class="perm-checkbox" {% if p.possui %}checked{% endif %}>
+                                    <span class="perm-info">
+                                        <span class="perm-title">{{ p.name }}</span>
+                                        <span class="perm-desc">{{ p.help_text }}</span>
+                                    </span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Conteúdo Cargo: Comercial / Vendas -->
+                    <div id="subtab-comercial" class="sub-tab-content" style="margin-bottom: 1.5rem;">
+                        <h4 style="font-size: 0.9rem; font-weight: 700; color: #0f172a; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 6px;">
+                            <i class="bi bi-people" style="color: #10b981;"></i> Comercial & Vendas (Clientes, Orçamentos e Propostas)
+                        </h4>
+                        <div class="perm-grid">
+                            {% for p in permissoes_visual.clientes %}
+                                <label class="perm-card">
+                                    <input type="checkbox" name="permissoes" value="{{ p.codename }}" class="perm-checkbox" {% if p.possui %}checked{% endif %}>
+                                    <span class="perm-info">
+                                        <span class="perm-title">{{ p.name }}</span>
+                                        <span class="perm-desc">{{ p.help_text }}</span>
+                                    </span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Conteúdo Cargo: Gestão / Faturamento / O.S. -->
+                    <div id="subtab-gestao" class="sub-tab-content" style="margin-bottom: 1.5rem;">
+                        <h4 style="font-size: 0.9rem; font-weight: 700; color: #0f172a; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 6px;">
+                            <i class="bi bi-file-earmark-text" style="color: #f59e0b;"></i> Gestão & Operações (Relatórios de Inventário, O.S. e Auditorias)
+                        </h4>
+                        <div class="perm-grid">
+                            {% for p in permissoes_visual.movimentacao_os %}
+                                <label class="perm-card">
+                                    <input type="checkbox" name="permissoes" value="{{ p.codename }}" class="perm-checkbox" {% if p.possui %}checked{% endif %}>
+                                    <span class="perm-info">
+                                        <span class="perm-title">{{ p.name }}</span>
+                                        <span class="perm-desc">{{ p.help_text }}</span>
+                                    </span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div style="border-top: 1px solid #e2e8f0; padding-top: 1.25rem; display: flex; justify-content: flex-end;">
+                        <button type="submit" class="btn-erp btn-erp-primary">
+                            <i class="bi bi-shield-check"></i> Gravar Permissões de Acesso
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- CONTEÚDO: HISTÓRICO DE AUDITORIA -->
+            <div class="tab-content" id="tab-historico-conteudo">
+                <div class="audit-timeline">
+                    {% if logs %}
+                        {% for log in logs %}
+                            <div class="audit-item {{ log.tipo_classe }}">
+                                <div class="audit-dot"></div>
+                                <div class="audit-meta">{{ log.timestamp|date:"d/m/Y H:i" }}</div>
+                                <div class="audit-title">{{ log.tipo }}</div>
+                                <div class="audit-desc">{{ log.descricao }}</div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div style="text-align: center; color: #64748b; padding: 3rem 1rem;">
+                            <i class="bi bi-clock-history" style="font-size: 2rem; display: block; margin-bottom: 0.5rem; color: #cbd5e1;"></i>
+                            Nenhuma atividade encontrada ou registrada para este usuário no sistema.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Confirmação de Exclusão Customizado -->
+<div id="modal-confirm-exclusao" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: #ffffff; border-radius: 12px; width: 100%; max-width: 400px; border: 1px solid #e2e8f0; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); overflow: hidden;">
+        <div style="background: #fee2e2; padding: 1.25rem; border-bottom: 1px solid #fecaca; display: flex; align-items: center; gap: 10px;">
+            <i class="bi bi-exclamation-triangle-fill" style="color: #dc2626; font-size: 1.25rem;"></i>
+            <h3 style="font-size: 1.1rem; font-weight: 700; color: #991b1b; margin: 0;">Confirmar Exclusão</h3>
+        </div>
+        <div style="padding: 1.5rem; color: #334155; font-size: 0.875rem; line-height: 1.5; font-family: inherit;">
+            Tem certeza absoluta de que deseja excluir permanentemente a conta do usuário <strong id="confirm-username-label"></strong>? Esta ação é irreversível e removerá todos os acessos dele.
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #e2e8f0; padding: 1rem 1.5rem; background: #f8fafc;">
+            <button type="button" id="btn-cancelar-exclusao" class="btn-erp">Cancelar</button>
+            <button type="button" id="btn-confirmar-exclusao-real" class="btn-erp btn-erp-danger">Sim, Excluir</button>
+        </div>
+    </div>
+</div>
+
+<!-- Container de Toasts -->
+<div id="toast-container" style="position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 9999;"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const csrfToken = '{{ csrf_token }}';
+
+    // ----------------------------------------------------
+    // TOAST FEEDBACK
+    // ----------------------------------------------------
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.style.cssText = `
+            background: #ffffff;
+            border-left: 4px solid ${type === 'success' ? '#10b981' : '#ef4444'};
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            color: #1f2937;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 0.3s;
+        `;
+        toast.innerHTML = `${type === 'success' ? '✅' : '❌'} <span>${message}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.transform = 'translateY(0)';
+            toast.style.opacity = '1';
+        }, 50);
+
+        setTimeout(() => {
+            toast.style.transform = 'translateY(-20px)';
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    // ----------------------------------------------------
+    // LÓGICA DE ABAS (TABS)
+    // ----------------------------------------------------
+    const tabLinks = document.querySelectorAll('.tab-link');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    tabLinks.forEach(link => {
+        link.addEventListener('click', function() {
+            tabLinks.forEach(l => l.classList.remove('active'));
+            tabContents.forEach(c => c.classList.remove('active'));
+
+            this.classList.add('active');
+            const target = this.getAttribute('data-tab');
+            document.getElementById(target).classList.add('active');
+        });
+    });
+
+    // ----------------------------------------------------
+    // LÓGICA DE SUB-ABAS DE CARGOS (PERMISSÕES)
+    // ----------------------------------------------------
+    const subTabLinks = document.querySelectorAll('.sub-tab-link');
+    const subTabContents = document.querySelectorAll('.sub-tab-content');
+
+    subTabLinks.forEach(link => {
+        link.addEventListener('click', function() {
+            subTabLinks.forEach(l => l.classList.remove('active'));
+            subTabContents.forEach(c => {
+                c.classList.remove('active');
+            });
+
+            this.classList.add('active');
+            const target = this.getAttribute('data-subtab');
+            document.getElementById(target).classList.add('active');
+        });
+    });
+
+    // ----------------------------------------------------
+    // SWITCH DE STATUS
+    // ----------------------------------------------------
+    const switchInput = document.getElementById('user-active');
+    const switchLabel = document.getElementById('user-active-label');
+    if (switchInput) {
+        switchInput.addEventListener('change', function() {
+            switchLabel.textContent = this.checked ? 'Ativo' : 'Inativo';
+        });
+    }
+
+    const switchSuper = document.getElementById('user-superuser');
+    const switchSuperLabel = document.getElementById('user-superuser-label');
+    const checkboxes = document.querySelectorAll('.perm-checkbox');
+    const formPermsBtn = document.querySelector('#form-permissoes-usuario button[type="submit"]');
+
+    if (switchSuper) {
+        switchSuper.addEventListener('change', function() {
+            const isSuper = this.checked;
+            switchSuperLabel.textContent = isSuper ? 'Sim' : 'Não';
+            
+            // Se for superuser, marcar e desabilitar todas as permissões no visual
+            checkboxes.forEach(cb => {
+                if (isSuper) {
+                    cb.checked = true;
+                    cb.disabled = true;
+                } else {
+                    cb.disabled = false;
+                }
+            });
+            
+            // Ocultar ou desabilitar o botão de permissões se for superuser
+            if (formPermsBtn) {
+                formPermsBtn.style.display = isSuper ? 'none' : 'block';
+            }
+        });
+        // Disparar no carregamento inicial para configurar o estado visual correto
+        switchSuper.dispatchEvent(new Event('change'));
+    }
+
+    // ----------------------------------------------------
+    // SALVAR CADASTRO DO USUÁRIO
+    // ----------------------------------------------------
+    const formCadastro = document.getElementById('form-cadastro-usuario');
+    formCadastro.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const payload = {
+            username: document.getElementById('user-login').value,
+            first_name: document.getElementById('user-first-name').value,
+            last_name: document.getElementById('user-last-name').value,
+            email: document.getElementById('user-email').value,
+            ativo: document.getElementById('user-active').checked,
+            superuser: document.getElementById('user-superuser').checked
+        };
+
+        fetch("{% url 'configuracoes_salvar_usuario_detalhes' target_user.id %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, 'success');
+                setTimeout(() => window.location.reload(), 1000);
+            } else {
+                showToast(data.message || 'Erro ao salvar dados.', 'error');
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast('Erro interno de conexão.', 'error');
+        });
+    });
+
+    // ----------------------------------------------------
+    // SALVAR ALTERAÇÃO DE SENHA
+    // ----------------------------------------------------
+    const formSenha = document.getElementById('form-senha-usuario');
+    formSenha.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const senha = document.getElementById('new-pass').value;
+        const confirmacao = document.getElementById('confirm-pass').value;
+
+        if (senha !== confirmacao) {
+            showToast('As senhas não coincidem.', 'error');
+            return;
+        }
+
+        fetch("{% url 'configuracoes_salvar_usuario_senha' target_user.id %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({ senha: senha })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast(data.message, 'success');
+                formSenha.reset();
+            } else {
+                showToast(data.message || 'Erro ao redefinir senha.', 'error');
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            showToast('Erro interno ao atualizar senha.', 'error');
+        });
+    });
+
+    // ----------------------------------------------------
+    // SALVAR PERMISSÕES DO USUÁRIO
+    // ----------------------------------------------------
+    const formPermissoes = document.getElementById('form-permissoes-usuario');
+    if (formPermissoes) {
+        formPermissoes.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Obter todos os checkboxes de permissões checados
+            const checkedPerms = Array.from(document.querySelectorAll('input[name="permissoes"]:checked'))
+                .map(cb => cb.value);
+
+            const payload = {
+                username: document.getElementById('user-login').value,
+                first_name: document.getElementById('user-first-name').value,
+                last_name: document.getElementById('user-last-name').value,
+                email: document.getElementById('user-email').value,
+                ativo: document.getElementById('user-active').checked,
+                superuser: document.getElementById('user-superuser').checked,
+                permissoes: checkedPerms
+            };
+
+            fetch("{% url 'configuracoes_salvar_usuario_detalhes' target_user.id %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    setTimeout(() => window.location.reload(), 1000);
+                } else {
+                    showToast(data.message || 'Erro ao gravar permissões.', 'error');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showToast('Erro interno de conexão.', 'error');
+            });
+        });
+    }
+
+    // ----------------------------------------------------
+    // EXCLUIR CONTA DO USUÁRIO (MODAL CUSTOMIZADO)
+    // ----------------------------------------------------
+    const btnExcluir = document.getElementById('btn-excluir-usuario');
+    const modalConfirm = document.getElementById('modal-confirm-exclusao');
+    const btnCancelarExclusao = document.getElementById('btn-cancelar-exclusao');
+    const btnConfirmarExclusaoReal = document.getElementById('btn-confirmar-exclusao-real');
+    const confirmUsernameLabel = document.getElementById('confirm-username-label');
+
+    if (btnExcluir && modalConfirm) {
+        btnExcluir.addEventListener('click', function() {
+            if (confirmUsernameLabel) {
+                confirmUsernameLabel.textContent = `"${ "{{ target_user.username }}" }"`;
+            }
+            modalConfirm.style.display = 'flex';
+        });
+    }
+
+    if (btnCancelarExclusao && modalConfirm) {
+        btnCancelarExclusao.addEventListener('click', function() {
+            modalConfirm.style.display = 'none';
+        });
+    }
+
+    if (btnConfirmarExclusaoReal && modalConfirm) {
+        btnConfirmarExclusaoReal.addEventListener('click', function() {
+            modalConfirm.style.display = 'none';
+            fetch("{% url 'configuracoes_excluir_usuario' target_user.id %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url;
+                    }, 1000);
+                } else {
+                    showToast(data.message || 'Erro ao excluir usuário.', 'error');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showToast('Erro interno de conexão.', 'error');
+            });
+        });
+    }
+});
+</script>
+{% endblock %}
