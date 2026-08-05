@@ -264,19 +264,20 @@
             background: #94a3b8;
         }
 
-        .audit-timeline:before {
-            content: "";
-            position: absolute;
-            top: 6px;
-            left: 10px;
-            width: 2px;
-            height: calc(100% - 12px);
-            background: #e2e8f0;
-        }
-
         .audit-item {
             position: relative;
             margin-bottom: 1.25rem;
+        }
+
+        .audit-item:not(:last-child):before {
+            content: "";
+            position: absolute;
+            top: 9px;
+            left: -16px;
+            width: 2px;
+            height: calc(100% + 1.25rem);
+            background: #e2e8f0;
+            z-index: 1;
         }
 
         .audit-dot {
@@ -289,6 +290,7 @@
             background: #94a3b8;
             border: 2px solid #ffffff;
             box-shadow: 0 0 0 2px #cbd5e1;
+            z-index: 2;
         }
 
         .audit-item.movimentacao .audit-dot { background: #6366f1; box-shadow: 0 0 0 2px #a5b4fc; }
