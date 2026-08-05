@@ -8,6 +8,7 @@ from django.views.decorators.http import require_http_methods
 from django.contrib import messages
 import json
 import os
+from django.conf import settings
 
 # Importar modelos para contagem e estatísticas
 from app.produtos.models import Movimentacao, HistoricoProduto
