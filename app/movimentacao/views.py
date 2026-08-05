@@ -2,6 +2,8 @@ import os
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from decimal import Decimal
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
 
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -88,24 +90,38 @@ def movimentacao(request):
         
     relatorios = RelatorioMovimentacao.objects.all().select_related('usuario')
     
-    # Listar arquivos XML na pasta media/nfe_xml
-    nfe_dir = os.path.join('media', 'nfe_xml')
+    # Listar arquivos XML na pasta nfe_xml via default_storage
+    nfe_dir = 'nfe_xml'
     xml_files = []
-    if os.path.exists(nfe_dir):
-        for f_name in os.listdir(nfe_dir):
-            if f_name.endswith('.xml'):
-                caminho = os.path.join(nfe_dir, f_name)
-                try:
-                    stat = os.stat(caminho)
-                    dt_mod = timezone.make_aware(datetime.fromtimestamp(stat.st_mtime))
-                    xml_files.append({
-                        'name': f_name,
-                        'size_kb': round(stat.st_size / 1024, 1),
-                        'uploaded_at': dt_mod,
-                    })
-                except Exception:
-                    pass
-        xml_files.sort(key=lambda x: x['uploaded_at'], reverse=True)
+    try:
+        if default_storage.exists(nfe_dir):
+            dirs, files = default_storage.listdir(nfe_dir)
+            for f_name in files:
+                if f_name.endswith('.xml'):
+                    caminho = os.path.join(nfe_dir, f_name)
+                    try:
+                        try:
+                            size_bytes = default_storage.size(caminho)
+                        except Exception:
+                            size_bytes = 0
+                            
+                        try:
+                            dt_mod = default_storage.get_modified_time(caminho)
+                            if timezone.is_naive(dt_mod):
+                                dt_mod = timezone.make_aware(dt_mod)
+                        except Exception:
+                            dt_mod = timezone.now()
+                            
+                        xml_files.append({
+                            'name': f_name,
+                            'size_kb': round(size_bytes / 1024, 1),
+                            'uploaded_at': dt_mod,
+                        })
+                    except Exception:
+                        pass
+            xml_files.sort(key=lambda x: x['uploaded_at'], reverse=True)
+    except Exception as e:
+        print(f"Erro ao listar arquivos XML do storage: {e}")
 
     context = {
         'produtos': produtos,
@@ -144,9 +160,7 @@ def processar_xml_nf(request):
                 return JsonResponse({'success': False, 'message': 'Nenhum arquivo enviado ou identificador informado.'}, status=400)
             
             # Pasta onde os XMLs reais devem estar localizados
-            nfe_dir = os.path.join('media', 'nfe_xml')
-            if not os.path.exists(nfe_dir):
-                os.makedirs(nfe_dir, exist_ok=True)
+            nfe_dir = 'nfe_xml'
             
             # Procurar arquivo com o nome exato
             caminhos_busca = [
@@ -161,28 +175,35 @@ def processar_xml_nf(request):
             # Procurar também por número da nota dentro da pasta
             encontrado = False
             for caminho in caminhos_busca:
-                if os.path.exists(caminho):
-                    with open(caminho, 'rb') as f:
-                        xml_content = f.read()
-                        filename_used = os.path.basename(caminho)
-                        encontrado = True
-                        break
-            
-            if not encontrado:
-                # Tentar listagem de diretório para encontrar nota terminando/contendo o número
-                for f_name in os.listdir(nfe_dir):
-                    if f_name.endswith('.xml') and (identificador in f_name or identificador_limpo in f_name):
-                        caminho = os.path.join(nfe_dir, f_name)
-                        with open(caminho, 'rb') as f:
+                if default_storage.exists(caminho):
+                    try:
+                        with default_storage.open(caminho, 'rb') as f:
                             xml_content = f.read()
-                            filename_used = f_name
+                            filename_used = os.path.basename(caminho)
                             encontrado = True
                             break
+                    except Exception as e:
+                        print(f"Erro ao abrir arquivo {caminho} via storage: {e}")
+            
+            if not encontrado:
+                try:
+                    if default_storage.exists(nfe_dir):
+                        dirs, files = default_storage.listdir(nfe_dir)
+                        for f_name in files:
+                            if f_name.endswith('.xml') and (identificador in f_name or identificador_limpo in f_name):
+                                caminho = os.path.join(nfe_dir, f_name)
+                                with default_storage.open(caminho, 'rb') as f:
+                                    xml_content = f.read()
+                                    filename_used = f_name
+                                    encontrado = True
+                                    break
+                except Exception as e:
+                    print(f"Erro ao listar diretório {nfe_dir} no storage: {e}")
             
             if not encontrado:
                 return JsonResponse({
                     'success': False, 
-                    'message': f'Arquivo XML para a nota/chave "{identificador}" não foi encontrado no servidor na pasta "media/nfe_xml/". Faça o upload do arquivo diretamente.'
+                    'message': f'Arquivo XML para a nota/chave "{identificador}" não foi encontrado no servidor de armazenamento. Faça o upload do arquivo diretamente.'
                 }, status=404)
 
     if not xml_content:
@@ -222,14 +243,13 @@ def processar_xml_nf(request):
             import re
             clean_name = re.sub(r'[^a-zA-Z0-9]', '_', emitente_nome)
             filename_used = f"{clean_name}_NF_{nNF}.xml"
-            nfe_dir = os.path.join('media', 'nfe_xml')
-            if not os.path.exists(nfe_dir):
-                os.makedirs(nfe_dir, exist_ok=True)
+            nfe_dir = 'nfe_xml'
             try:
-                with open(os.path.join(nfe_dir, filename_used), 'wb') as f:
-                    f.write(xml_content)
+                path = os.path.join(nfe_dir, filename_used)
+                if not default_storage.exists(path):
+                    default_storage.save(path, ContentFile(xml_content))
             except Exception as e:
-                print(f"Erro ao salvar arquivo XML padronizado: {e}")
+                print(f"Erro ao salvar arquivo XML padronizado no storage: {e}")
 
         # Verificar se já existe movimentação de entrada para esta NF + Fornecedor
         if nNF and nNF != "Desconhecido":
@@ -860,18 +880,18 @@ def ajustar_estoque_conferencia(request, pk):
 @login_required(login_url='auth')
 def download_xml_nf(request, filename):
     """
-    Permite o download seguro de um arquivo XML de nota fiscal armazenado na pasta media/nfe_xml.
+    Permite o download seguro de um arquivo XML de nota fiscal armazenado no storage em nfe_xml.
     """
-    nfe_dir = os.path.join('media', 'nfe_xml')
+    nfe_dir = 'nfe_xml'
     filepath = os.path.join(nfe_dir, filename)
     
     # Prevenir Directory Traversal / Path Injection
     basename = os.path.basename(filepath)
     safe_filepath = os.path.join(nfe_dir, basename)
     
-    if os.path.exists(safe_filepath) and basename.endswith('.xml'):
+    if default_storage.exists(safe_filepath) and basename.endswith('.xml'):
         from django.http import FileResponse
-        response = FileResponse(open(safe_filepath, 'rb'), content_type='application/xml')
+        response = FileResponse(default_storage.open(safe_filepath, 'rb'), content_type='application/xml')
         response['Content-Disposition'] = f'attachment; filename="{basename}"'
         return response
     else:
