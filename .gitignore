@@ -4,5 +4,6 @@ venv/
 *.sqlite3
 db.sqlite3
 media/
+app/clientes/clientes/
 staticfiles/
 .vscode/
