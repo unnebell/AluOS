@@ -7,3 +7,6 @@ media/
 app/clientes/clientes/
 staticfiles/
 .vscode/
+.agents
+.SISTEMA.md
+.seed_fake_movements.py
