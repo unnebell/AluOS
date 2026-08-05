@@ -587,7 +587,10 @@ document.addEventListener('DOMContentLoaded', function() {
             opacity: 0;
             transition: all 0.3s;
         `;
-        toast.innerHTML = `${type === 'success' ? '✅' : '❌'} <span>${message}</span>`;
+        const icon = type === 'success' 
+            ? '<i class="bi bi-check-circle-fill" style="color: #10b981; font-size: 1rem;"></i>' 
+            : '<i class="bi bi-x-circle-fill" style="color: #ef4444; font-size: 1rem;"></i>';
+        toast.innerHTML = `${icon} <span>${message}</span>`;
         container.appendChild(toast);
 
         setTimeout(() => {
@@ -707,7 +710,7 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(data => {
             if (data.success) {
                 showToast(data.message, 'success');
-                setTimeout(() => window.location.reload(), 1000);
+                setTimeout(() => window.location.reload(), 400);
             } else {
                 showToast(data.message || 'Erro ao salvar dados.', 'error');
             }
@@ -791,7 +794,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(data => {
                 if (data.success) {
                     showToast(data.message, 'success');
-                    setTimeout(() => window.location.reload(), 1000);
+                    setTimeout(() => window.location.reload(), 400);
                 } else {
                     showToast(data.message || 'Erro ao gravar permissões.', 'error');
                 }
