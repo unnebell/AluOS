@@ -346,7 +346,7 @@
         <div style="display: flex; flex-direction: column; gap: 1.5rem;">
             <!-- Card de Dados Pessoais -->
             <div class="panel-card">
-                <h3 class="panel-card-title"><i class="bi bi-person-lines-fill"></i> Cadastro do Operador</h3>
+                <h3 class="panel-card-title"><i class="bi bi-person-lines-fill"></i> Cadastro do Usuário</h3>
                 <form id="form-cadastro-usuario">
                     <div class="form-row">
                         <label class="form-label" for="user-login">Login de Usuário</label>
@@ -363,6 +363,10 @@
                     <div class="form-row">
                         <label class="form-label" for="user-email">E-mail</label>
                         <input type="email" class="form-input" id="user-email" value="{{ target_user.email }}">
+                    </div>
+                    <div class="form-row">
+                        <label class="form-label" for="user-cargo">Cargo</label>
+                        <input type="text" class="form-input" id="user-cargo" value="{{ target_user.profile.cargo|default:"Operador" }}">
                     </div>
                     
                     <div class="form-row" style="margin-top: 1.25rem; margin-bottom: 1.25rem;">
@@ -686,6 +690,7 @@ document.addEventListener('DOMContentLoaded', function() {
             first_name: document.getElementById('user-first-name').value,
             last_name: document.getElementById('user-last-name').value,
             email: document.getElementById('user-email').value,
+            cargo: document.getElementById('user-cargo').value,
             ativo: document.getElementById('user-active').checked,
             superuser: document.getElementById('user-superuser').checked
         };
@@ -768,6 +773,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 first_name: document.getElementById('user-first-name').value,
                 last_name: document.getElementById('user-last-name').value,
                 email: document.getElementById('user-email').value,
+                cargo: document.getElementById('user-cargo').value,
                 ativo: document.getElementById('user-active').checked,
                 superuser: document.getElementById('user-superuser').checked,
                 permissoes: checkedPerms

@@ -155,6 +155,7 @@ def salvar_usuario_detalhes(request, pk):
         last_name = data.get('last_name', '').strip()
         ativo = data.get('ativo')
         superuser = data.get('superuser')
+        cargo = data.get('cargo', '').strip()
         
         # Tratar tipos booleanos que vem de formulários ou JSON
         if isinstance(ativo, str):
@@ -190,6 +191,12 @@ def salvar_usuario_detalhes(request, pk):
         user.is_superuser = superuser
         user.is_staff = superuser or user.is_staff
         user.save()
+
+        # Atualizar cargo no profile
+        from app.auth.models import UserProfile
+        profile, created = UserProfile.objects.get_or_create(user=user)
+        profile.cargo = cargo if cargo else "Operador"
+        profile.save()
 
         # Atualizar permissões se não for o superuser principal
         if not user.is_superuser or user != request.user:
