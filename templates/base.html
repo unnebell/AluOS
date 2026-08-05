@@ -74,6 +74,14 @@
     {% block extra_head %}{% endblock %}
 </head>
 <body>
+    <script>
+        (function() {
+            const mode = localStorage.getItem('sidebar-mode') || 'mobile';
+            if (mode === 'fixed') {
+                document.documentElement.classList.add('sidebar-fixed-mode');
+            }
+        })();
+    </script>
 
     <!-- Barra de navegação vertical à esquerda -->
     <nav class="sidebar" id="sidebar" aria-label="Menu de Navegação Principal">
@@ -123,14 +131,12 @@
                 </a>
             </li>
             {% endif %}
-            {% if request.user.is_superuser %}
             <li class="nav-item">
                 <a href="{% url 'configuracoes' %}" class="nav-link {% if request.resolver_match.url_name == 'configuracoes' %}active{% endif %}" title="Configurações">
                     <span class="icon-box"><i class="bi bi-gear" aria-hidden="true"></i></span>
                     <span class="nav-label">Configurações</span>
                 </a>
             </li>
-            {% endif %}
         </ul>
 
         <!-- Botão de Sair -->

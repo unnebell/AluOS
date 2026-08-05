@@ -261,3 +261,21 @@ body.sidebar-expanded-body {
         padding: 2rem;
     }
 }
+
+/* Regras para o Sidebar Fixo/Estendido sem piscada */
+html.sidebar-fixed-mode .sidebar {
+    width: 230px !important;
+}
+html.sidebar-fixed-mode body {
+    padding-left: 230px !important;
+}
+html.sidebar-fixed-mode .menu-toggle {
+    display: none !important;
+}
+html.sidebar-fixed-mode .nav-label,
+html.sidebar-fixed-mode .logout-label {
+    opacity: 1 !important;
+    visibility: visible !important;
+    display: inline-block !important;
+}
+

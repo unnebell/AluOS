@@ -351,9 +351,6 @@ def salvar_empresa(request):
 @login_required(login_url='auth')
 @require_http_methods(["POST"])
 def salvar_tema(request):
-    if not request.user.is_superuser:
-        return JsonResponse({'success': False, 'message': 'Acesso negado.'}, status=403)
-
     try:
         data = json.loads(request.body)
         tema = data.get('tema', 'padrao')

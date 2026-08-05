@@ -206,6 +206,29 @@
             margin: 0 auto 0.75rem auto;
             border: 1px solid rgba(0,0,0,0.1);
         }
+
+        /* Comportamento do Menu Lateral */
+        .sidebar-option {
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+            background: #ffffff;
+        }
+
+        .sidebar-option:hover {
+            border-color: #cbd5e1;
+            background: #f8fafc;
+        }
+
+        .sidebar-option.selected {
+            border-color: #6366f1;
+            background: rgba(99, 102, 241, 0.04);
+            font-weight: 700;
+        }
     </style>
 {% endblock %}
 
@@ -228,11 +251,16 @@
 
     <!-- Navegação de Abas Internas -->
     <nav class="config-tabs-nav" aria-label="Menu de Configurações">
-        <span class="config-tab-link active" data-target="tab-usuarios">Usuários e Permissões</span>
-        <span class="config-tab-link" data-target="tab-empresa">Dados da Empresa</span>
-        <span class="config-tab-link" data-target="tab-aparencia">Aparência & Temas</span>
+        {% if request.user.is_superuser %}
+            <span class="config-tab-link active" data-target="tab-usuarios">Usuários e Permissões</span>
+            <span class="config-tab-link" data-target="tab-empresa">Dados da Empresa</span>
+            <span class="config-tab-link" data-target="tab-aparencia">Aparência & Temas</span>
+        {% else %}
+            <span class="config-tab-link active" data-target="tab-aparencia">Aparência & Temas</span>
+        {% endif %}
     </nav>
 
+    {% if request.user.is_superuser %}
     <!-- ABA 1: USUÁRIOS E PERMISSÕES -->
     <div class="config-tab-panel active" id="tab-usuarios">
         <!-- Estatísticas Rápidas -->
@@ -304,7 +332,9 @@
             </div>
         </div>
     </div>
+    {% endif %}
 
+    {% if request.user.is_superuser %}
     <!-- ABA 2: DADOS DA EMPRESA -->
     <div class="config-tab-panel" id="tab-empresa">
         <div class="config-panel-card">
@@ -343,9 +373,10 @@
             </form>
         </div>
     </div>
+    {% endif %}
 
     <!-- ABA 3: APARÊNCIA & TEMAS -->
-    <div class="config-tab-panel" id="tab-aparencia">
+    <div class="config-tab-panel {% if not request.user.is_superuser %}active{% endif %}" id="tab-aparencia">
         <div class="config-panel-card">
             <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
                 <i class="bi bi-palette" style="color: #6366f1;"></i> Tema e Cores do Sistema
@@ -374,6 +405,27 @@
                     <div class="theme-option {% if company_settings.tema == 'orange' %}selected{% endif %}" data-theme="orange">
                         <div class="theme-preview-dot" style="background: #f97316;"></div>
                         <span style="font-size: 0.8rem;">Laranja AluOS</span>
+                    </div>
+                </div>
+
+                <!-- Comportamento do Menu Lateral (Sidebar) -->
+                <div style="margin-top: 2rem; border-top: 1px solid #e2e8f0; padding-top: 1.5rem; margin-bottom: 1.5rem;">
+                    <h4 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
+                        <i class="bi bi-layout-sidebar-inset" style="color: #6366f1;"></i> Comportamento do Menu Lateral
+                    </h4>
+                    <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 1rem;">Selecione se o menu lateral deve ficar sempre fixado aberto ou recolhível (móvel).</p>
+                    
+                    <div style="display: flex; gap: 1rem; max-width: 450px;">
+                        <!-- Opção Móvel -->
+                        <div class="sidebar-option" id="sidebar-option-mobile" data-mode="mobile">
+                            <i class="bi bi-layout-sidebar" style="font-size: 1.3rem; display: block; margin-bottom: 0.4rem; color: #6366f1;"></i>
+                            <span style="font-size: 0.8rem;">Menu Móvel (Padrão)</span>
+                        </div>
+                        <!-- Opção Fixa Estendida -->
+                        <div class="sidebar-option" id="sidebar-option-fixed" data-mode="fixed">
+                            <i class="bi bi-layout-sidebar-inset" style="font-size: 1.3rem; display: block; margin-bottom: 0.4rem; color: #6366f1;"></i>
+                            <span style="font-size: 0.8rem;">Fixa Estendida</span>
+                        </div>
                     </div>
                 </div>
 
@@ -535,38 +587,40 @@ document.addEventListener('DOMContentLoaded', function() {
     // SALVAR DADOS DA EMPRESA
     // ----------------------------------------------------
     const formEmpresa = document.getElementById('form-config-empresa');
-    formEmpresa.addEventListener('submit', function(e) {
-        e.preventDefault();
+    if (formEmpresa) {
+        formEmpresa.addEventListener('submit', function(e) {
+            e.preventDefault();
 
-        const payload = {
-            razao_social: document.getElementById('emp-razao').value,
-            nome_fantasia: document.getElementById('emp-fantasia').value,
-            cnpj: document.getElementById('emp-cnpj').value,
-            telefone: document.getElementById('emp-fone').value,
-            endereco: document.getElementById('emp-endereco').value
-        };
+            const payload = {
+                razao_social: document.getElementById('emp-razao').value,
+                nome_fantasia: document.getElementById('emp-fantasia').value,
+                cnpj: document.getElementById('emp-cnpj').value,
+                telefone: document.getElementById('emp-fone').value,
+                endereco: document.getElementById('emp-endereco').value
+            };
 
-        fetch("{% url 'configuracoes_salvar_empresa' %}", {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': csrfToken
-            },
-            body: JSON.stringify(payload)
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                showToast(data.message, 'success');
-            } else {
-                showToast(data.message || 'Erro ao salvar dados.', 'error');
-            }
-        })
-        .catch(err => {
-            console.error(err);
-            showToast('Erro de conexão com o servidor.', 'error');
+            fetch("{% url 'configuracoes_salvar_empresa' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+                } else {
+                    showToast(data.message || 'Erro ao salvar dados.', 'error');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showToast('Erro de conexão com o servidor.', 'error');
+            });
         });
-    });
+    }
 
     // ----------------------------------------------------
     // SELEÇÃO DE TEMA (APARÊNCIA)
@@ -582,34 +636,78 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    const formTema = document.getElementById('form-config-tema');
-    formTema.addEventListener('submit', function(e) {
-        e.preventDefault();
+    // ----------------------------------------------------
+    // COMPORTAMENTO DA SIDEBAR
+    // ----------------------------------------------------
+    const sidebarOptions = document.querySelectorAll('.sidebar-option');
+    const currentSidebarMode = localStorage.getItem('sidebar-mode') || 'mobile';
 
-        const tema = inputTheme.value;
+    // Inicializa seleção no carregamento da tela
+    sidebarOptions.forEach(opt => {
+        if (opt.getAttribute('data-mode') === currentSidebarMode) {
+            opt.classList.add('selected');
+        } else {
+            opt.classList.remove('selected');
+        }
 
-        fetch("{% url 'configuracoes_salvar_tema' %}", {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': csrfToken
-            },
-            body: JSON.stringify({ tema })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                showToast(data.message, 'success');
-                setTimeout(() => window.location.reload(), 400);
+        opt.addEventListener('click', function() {
+            sidebarOptions.forEach(o => o.classList.remove('selected'));
+            this.classList.add('selected');
+            
+            const mode = this.getAttribute('data-mode');
+            localStorage.setItem('sidebar-mode', mode);
+            
+            // Aplica comportamento instantaneamente na UI de todo o sistema
+            const sidebarEl = document.getElementById('sidebar');
+            const menuToggleEl = document.getElementById('menuToggle');
+            const bodyEl = document.body;
+            
+            if (mode === 'fixed') {
+                document.documentElement.classList.add('sidebar-fixed-mode');
+                if (sidebarEl) sidebarEl.classList.add('expanded');
+                if (bodyEl) bodyEl.classList.add('sidebar-expanded-body');
+                if (menuToggleEl) menuToggleEl.style.display = 'none';
             } else {
-                showToast(data.message || 'Erro ao aplicar tema.', 'error');
+                document.documentElement.classList.remove('sidebar-fixed-mode');
+                if (sidebarEl) sidebarEl.classList.remove('expanded');
+                if (bodyEl) bodyEl.classList.remove('sidebar-expanded-body');
+                if (menuToggleEl) menuToggleEl.style.display = 'flex';
+                const toggleIcon = document.getElementById('toggleIcon');
+                if (toggleIcon) toggleIcon.className = 'bi bi-list';
             }
-        })
-        .catch(err => {
-            console.error(err);
-            showToast('Erro de conexão com o servidor.', 'error');
         });
     });
+
+    const formTema = document.getElementById('form-config-tema');
+    if (formTema) {
+        formTema.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const tema = inputTheme.value;
+
+            fetch("{% url 'configuracoes_salvar_tema' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({ tema })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    setTimeout(() => window.location.reload(), 400);
+                } else {
+                    showToast(data.message || 'Erro ao aplicar tema.', 'error');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showToast('Erro de conexão com o servidor.', 'error');
+            });
+        });
+    }
 });
 </script>
 {% endblock %}
