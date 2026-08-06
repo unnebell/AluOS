@@ -234,21 +234,21 @@
         }
 
         /* Overrides específicos com cores sólidas para garantir contraste no modo escuro */
-        [data-theme="dark"] .theme-option,
-        [data-theme="dark"] .sidebar-option {
+        html[data-theme="dark"] .themes-grid .theme-option,
+        html[data-theme="dark"] .sidebar-option {
             background-color: #1e293b !important;
             background: #1e293b !important;
             border-color: #334155 !important;
             color: #ffffff !important;
         }
-        [data-theme="dark"] .theme-option:hover,
-        [data-theme="dark"] .sidebar-option:hover {
+        html[data-theme="dark"] .themes-grid .theme-option:hover,
+        html[data-theme="dark"] .sidebar-option:hover {
             background-color: #334155 !important;
             background: #334155 !important;
             border-color: #475569 !important;
         }
-        [data-theme="dark"] .theme-option.selected,
-        [data-theme="dark"] .sidebar-option.selected {
+        html[data-theme="dark"] .themes-grid .theme-option.selected,
+        html[data-theme="dark"] .sidebar-option.selected {
             background-color: rgba(99, 102, 241, 0.15) !important;
             background: rgba(99, 102, 241, 0.15) !important;
             border-color: #6366f1 !important;
