@@ -1910,14 +1910,14 @@
                 }
                 
                 const tag = document.createElement('span');
-                tag.style.backgroundColor = '#f1f5f9';
-                tag.style.color = '#0f172a';
+                tag.style.backgroundColor = 'var(--bg-color, #f1f5f9)';
+                tag.style.color = 'var(--text-main, #0f172a)';
                 tag.style.padding = '0.35rem 0.75rem';
                 tag.style.borderRadius = '6px';
                 tag.style.fontSize = '0.8rem';
                 tag.style.fontWeight = '500';
                 tag.style.fontFamily = "'Outfit', sans-serif";
-                tag.style.border = '1px solid #e2e8f0';
+                tag.style.border = '1px solid var(--border-color, #e2e8f0)';
                 tag.style.display = 'inline-flex';
                 tag.style.alignItems = 'center';
                 tag.style.gap = '0.35rem';

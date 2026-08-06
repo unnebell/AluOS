@@ -516,7 +516,7 @@ html.sidebar-fixed-mode .logout-label {
 }
 
 /* 1. Forçar fundos escuros em todas as divs, sections, headers, asides e cards */
-[data-theme="dark"] div, 
+[data-theme="dark"] div:not(.custom-modal-backdrop):not(.modal-backdrop):not(.custom-modal), 
 [data-theme="dark"] section,
 [data-theme="dark"] article,
 [data-theme="dark"] aside,
@@ -543,6 +543,7 @@ html.sidebar-fixed-mode .logout-label {
 [data-theme="dark"] .btn-action-outline,
 [data-theme="dark"] .btn-erp,
 [data-theme="dark"] .btn-secondary,
+[data-theme="dark"] .dropdown-trigger-btn,
 [data-theme="dark"] .saida-items-table th,
 [data-theme="dark"] .nf-items-table th {
     background-color: var(--card-bg) !important;
@@ -598,6 +599,7 @@ html.sidebar-fixed-mode .logout-label {
 [data-theme="dark"] .btn-filter:hover,
 [data-theme="dark"] .btn-back:hover,
 [data-theme="dark"] .btn-action-outline:hover,
+[data-theme="dark"] .dropdown-trigger-btn:hover,
 [data-theme="dark"] .clickable-row:hover,
 [data-theme="dark"] .erp-table tbody tr:hover,
 [data-theme="dark"] .dropdown-item:hover,
