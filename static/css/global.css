@@ -250,8 +250,8 @@ label, .form-field label, .form-grid label, #formEditarProposta label, .section-
     background: transparent !important;
 }
 .segment-btn.active {
-    background-color: var(--card-bg) !important;
-    color: var(--text-main) !important;
+    background-color: var(--primary-color) !important;
+    color: #ffffff !important;
 }
 
 /* Sidebar vertical compacta */
