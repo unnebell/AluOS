@@ -628,3 +628,17 @@ html.sidebar-fixed-mode .logout-label {
     transform: translateY(-2px);
 }
 
+/* Overrides para os sub-menus suspensos de status no modo escuro */
+[data-theme="dark"] .dropdown-menu-list {
+    background-color: var(--card-bg) !important;
+    background: var(--card-bg) !important;
+    border-color: var(--border-color) !important;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3) !important;
+}
+[data-theme="dark"] .dropdown-menu-item {
+    color: #ffffff !important;
+}
+[data-theme="dark"] .dropdown-menu-item:hover {
+    background-color: #334155 !important;
+    color: #ffffff !important;
+}
