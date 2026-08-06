@@ -567,8 +567,21 @@ html.sidebar-fixed-mode .logout-label {
     color: #ffffff !important;
 }
 
-[data-theme="dark"] span:not(.status-active):not(.status-inactive):not(.perm-badge):not(.perm-admin):not(.badge) {
+[data-theme="dark"] span:not(.status-active):not(.status-inactive):not(.perm-badge):not(.perm-admin):not(.badge):not(.badge-proposta):not(.badge-status-fechada):not(.badge-status-analise):not(.badge-status-nfechada) {
     color: #f8fafc !important;
+}
+
+[data-theme="dark"] .badge-status-fechada {
+    background-color: rgba(22, 163, 74, 0.15) !important;
+    color: #4ade80 !important;
+}
+[data-theme="dark"] .badge-status-analise {
+    background-color: rgba(37, 99, 235, 0.15) !important;
+    color: #60a5fa !important;
+}
+[data-theme="dark"] .badge-status-nfechada {
+    background-color: rgba(148, 163, 184, 0.15) !important;
+    color: #cbd5e1 !important;
 }
 
 [data-theme="dark"] a:not(.btn-erp-primary):not(.status-active):not(.status-inactive) {
