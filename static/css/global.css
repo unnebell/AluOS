@@ -672,3 +672,24 @@ html.sidebar-fixed-mode .logout-label {
 [data-theme="dark"] .perm-desc {
     color: var(--text-muted) !important;
 }
+
+/* Customização das barras de rolagem (scrollbars) para o modo escuro */
+[data-theme="dark"] {
+    scrollbar-color: #334155 #0f172a;
+    scrollbar-width: thin;
+}
+[data-theme="dark"] ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+[data-theme="dark"] ::-webkit-scrollbar-track {
+    background: #0f172a !important;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background-color: #334155 !important;
+    border-radius: 8px;
+    border: 2px solid #0f172a !important;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+    background-color: #475569 !important;
+}
