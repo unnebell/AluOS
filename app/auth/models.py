@@ -6,6 +6,7 @@ from django.dispatch import receiver
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     cargo = models.CharField(max_length=100, default='Operador')
+    tema = models.CharField(max_length=20, default='padrao')
 
     def __str__(self):
         return f"{self.user.username} - {self.cargo}"

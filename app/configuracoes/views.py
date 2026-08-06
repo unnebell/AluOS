@@ -356,23 +356,13 @@ def salvar_tema(request):
         data = json.loads(request.body)
         tema = data.get('tema', 'padrao')
         
-        settings_file = os.path.join(settings.BASE_DIR, 'media', 'company_settings.json')
-        os.makedirs(os.path.dirname(settings_file), exist_ok=True)
-        
-        current_data = {}
-        if os.path.exists(settings_file):
-            try:
-                with open(settings_file, 'r', encoding='utf-8') as f:
-                    current_data = json.load(f)
-            except Exception:
-                pass
-                
-        current_data['tema'] = tema
+        # Salvar o tema no perfil do usuário atual
+        from app.auth.models import UserProfile
+        profile, created = UserProfile.objects.get_or_create(user=request.user)
+        profile.tema = tema
+        profile.save()
 
-        with open(settings_file, 'w', encoding='utf-8') as f:
-            json.dump(current_data, f, ensure_ascii=False, indent=4)
-
-        return JsonResponse({'success': True, 'message': 'Tema de visualização atualizado com sucesso!'})
+        return JsonResponse({'success': True, 'message': 'Tema de visualização personalizado atualizado com sucesso!'})
 
     except Exception as e:
         return JsonResponse({'success': False, 'message': f'Erro ao salvar: {str(e)}'}, status=500)

@@ -339,7 +339,7 @@
     <!-- ABA 1: HISTÓRICO DE MOVIMENTAÇÕES -->
     <div id="tab-historico" class="tab-content active">
         <!-- Barra de Pesquisa de NF e Fornecedor -->
-        <div style="display: flex; gap: 1rem; margin-bottom: 1.25rem; background-color: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 0.75rem 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);">
+        <div style="display: flex; gap: 1rem; margin-bottom: 1.25rem; background-color: var(--card-bg, #ffffff); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.75rem 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);">
             <form method="GET" action="" style="display: flex; gap: 0.75rem; flex-grow: 1; align-items: center; margin: 0; width: 100%; flex-wrap: wrap;">
                 <!-- Preserva outros filtros de período no form de busca -->
                 <input type="hidden" name="filtro_tempo" value="{{ filtro_tempo|default:'mes_atual' }}">
@@ -802,7 +802,7 @@
     <div id="tab-relatorios" class="tab-content">
         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 250px;">
             <!-- Painel Esquerdo: Histórico de Relatórios -->
-            <div style="background-color: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);">
+            <div style="background-color: var(--card-bg, #ffffff); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
                     <div>
                         <h3 style="font-family: 'Outfit'; font-weight: 700; font-size: 1.15rem; margin: 0; color: #1e293b;">Relatórios Executados</h3>
@@ -864,7 +864,7 @@
             <!-- Painel Direito: Novo Relatório e Auditoria Manual -->
             <div style="display: flex; flex-direction: column; gap: 1.25rem;">
                 <!-- Card 1: Novo Relatório Automático -->
-                <div style="background-color: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); height: fit-content;">
+                <div style="background-color: var(--card-bg, #ffffff); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); height: fit-content;">
                     <h3 style="font-family: 'Outfit'; font-weight: 700; font-size: 1.15rem; margin-bottom: 0.25rem; color: #1e293b;">Novo Relatório Automático</h3>
                     <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">Gere um relatório comparando as movimentações e estoques.</p>
 
@@ -892,7 +892,7 @@
                 </div>
 
                 <!-- Card 2: Conferência de Estoque Manual -->
-                <div style="background-color: #ffffff; border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); height: fit-content;">
+                <div style="background-color: var(--card-bg, #ffffff); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); height: fit-content;">
                     <h3 style="font-family: 'Outfit'; font-weight: 700; font-size: 1.15rem; margin-bottom: 0.25rem; color: #1e293b;">Relatório de Conferência Manual</h3>
                     <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">Gere e imprima uma folha de contagem física simples com base na movimentação de períodos anteriores.</p>
 
@@ -1231,37 +1231,41 @@ document.addEventListener('DOMContentLoaded', function() {
         inputDataSaida.value = hoje;
     }
 
-    // 2. Sistema de Toasts Customizados Minimalistas
+    // 2. Sistema de Toasts Customizados Minimalistas com Alto Contraste
     function showToast(message, type = 'success') {
         const toast = document.createElement('div');
-        toast.style.padding = '0.75rem 1.25rem';
-        toast.style.borderRadius = '8px';
-        toast.style.color = '#ffffff';
+        toast.style.padding = '0.85rem 1.5rem';
+        toast.style.borderRadius = '12px';
+        toast.style.color = '#0f172a';
+        toast.style.backgroundColor = '#ffffff';
+        toast.style.border = '1px solid rgba(15, 23, 42, 0.08)';
         toast.style.fontSize = '0.85rem';
         toast.style.fontWeight = '600';
         toast.style.fontFamily = "'Outfit', sans-serif";
-        toast.style.boxShadow = '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)';
-        toast.style.transition = 'all 0.3s ease';
+        toast.style.boxShadow = '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05)';
+        toast.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
         toast.style.opacity = '0';
         toast.style.transform = 'translateY(10px)';
         toast.style.display = 'flex';
         toast.style.alignItems = 'center';
-        toast.style.gap = '8px';
+        toast.style.gap = '10px';
         toast.style.pointerEvents = 'auto';
 
-        if (type === 'success') {
-            toast.style.backgroundColor = '#10b981'; // Emerald 500
-        } else if (type === 'error') {
-            toast.style.backgroundColor = '#ef4444'; // Red 500
-        } else {
-            toast.style.backgroundColor = '#3b82f6'; // Blue 500
+        let iconColor = '#10b981'; // Emerald 500
+        if (type === 'error') {
+            iconColor = '#ef4444'; // Red 500
+        } else if (type === 'info') {
+            iconColor = '#3b82f6'; // Blue 500
         }
 
-        let icon = '<i class="bi bi-check-circle-fill"></i>';
-        if (type === 'error') icon = '<i class="bi bi-x-circle-fill"></i>';
-        else if (type === 'info') icon = '<i class="bi bi-info-circle-fill"></i>';
+        let icon = `<i class="bi bi-check-circle-fill" style="color: ${iconColor}; font-size: 1.1rem; display: flex; align-items: center;"></i>`;
+        if (type === 'error') {
+            icon = `<i class="bi bi-x-circle-fill" style="color: ${iconColor}; font-size: 1.1rem; display: flex; align-items: center;"></i>`;
+        } else if (type === 'info') {
+            icon = `<i class="bi bi-info-circle-fill" style="color: ${iconColor}; font-size: 1.1rem; display: flex; align-items: center;"></i>`;
+        }
 
-        toast.innerHTML = `${icon} <span>${message}</span>`;
+        toast.innerHTML = `${icon} <span style="color: #0f172a !important; font-family: 'Outfit', sans-serif !important;">${message}</span>`;
         const container = document.getElementById('toastContainer');
         container.appendChild(toast);
 

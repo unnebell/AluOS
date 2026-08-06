@@ -39,8 +39,8 @@
         }
 
         .config-tab-link.active {
-            color: #6366f1;
-            border-bottom-color: #6366f1;
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
         }
 
         /* Configuração de abas de painel */
@@ -86,8 +86,8 @@
             width: 46px;
             height: 46px;
             border-radius: 10px;
-            background: rgba(99, 102, 241, 0.08);
-            color: #6366f1;
+            background: color-mix(in srgb, var(--primary-color) 8%, transparent);
+            color: var(--primary-color);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -102,13 +102,13 @@
         .config-stat-number {
             font-size: 1.4rem;
             font-weight: 700;
-            color: #0f172a;
+            color: var(--text-main);
             line-height: 1.1;
         }
 
         .config-stat-text {
             font-size: 0.78rem;
-            color: #64748b;
+            color: var(--text-muted);
             font-weight: 600;
             margin-top: 2px;
         }
@@ -131,8 +131,8 @@
 
         /* Formulários nas Configurações */
         .config-panel-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
             border-radius: 12px;
             padding: 2rem;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
@@ -166,8 +166,8 @@
         }
 
         .form-input:focus {
-            border-color: #6366f1;
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 15%, transparent);
         }
 
         /* Seleção de Temas (Grid de Opções) */
@@ -194,8 +194,8 @@
         }
 
         .theme-option.selected {
-            border-color: #6366f1;
-            background: rgba(99, 102, 241, 0.04);
+            border-color: var(--primary-color);
+            background: color-mix(in srgb, var(--primary-color) 4%, transparent);
             font-weight: 700;
         }
 
@@ -225,8 +225,8 @@
         }
 
         .sidebar-option.selected {
-            border-color: #6366f1;
-            background: rgba(99, 102, 241, 0.04);
+            border-color: var(--primary-color);
+            background: color-mix(in srgb, var(--primary-color) 4%, transparent);
             font-weight: 700;
         }
     </style>
@@ -313,7 +313,7 @@
                                         {% endif %}
                                     </td>
                                     <td style="text-align: center;" onclick="event.stopPropagation();">
-                                        <a href="{% url 'configuracoes_usuario_detalhe' u.id %}" class="btn-action" style="padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1; text-decoration: none; color: #334155; font-size: 0.8rem; font-weight: 600;" title="Ajustar Usuário e Permissões">
+                                         <a href="{% url 'configuracoes_usuario_detalhe' u.id %}" class="btn-action" style="padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border-color); text-decoration: none; color: var(--text-main); font-size: 0.8rem; font-weight: 600; background: var(--card-bg);" title="Ajustar Usuário e Permissões">
                                             <i class="bi bi-sliders"></i> Ajustar
                                         </a>
                                     </td>
@@ -379,7 +379,7 @@
     <div class="config-tab-panel {% if not request.user.is_superuser %}active{% endif %}" id="tab-aparencia">
         <div class="config-panel-card">
             <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
-                <i class="bi bi-palette" style="color: #6366f1;"></i> Tema e Cores do Sistema
+                <i class="bi bi-palette" style="color: var(--primary-color);"></i> Tema e Cores do Sistema
             </h3>
             <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 1.5rem;">Selecione o esquema de cores que será aplicado globalmente para todos os usuários do ERP.</p>
             
@@ -411,19 +411,19 @@
                 <!-- Comportamento do Menu Lateral (Sidebar) -->
                 <div style="margin-top: 2rem; border-top: 1px solid #e2e8f0; padding-top: 1.5rem; margin-bottom: 1.5rem;">
                     <h4 style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
-                        <i class="bi bi-layout-sidebar-inset" style="color: #6366f1;"></i> Comportamento do Menu Lateral
+                        <i class="bi bi-layout-sidebar-inset" style="color: var(--primary-color);"></i> Comportamento do Menu Lateral
                     </h4>
                     <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 1rem;">Selecione se o menu lateral deve ficar sempre fixado aberto ou recolhível (móvel).</p>
                     
                     <div style="display: flex; gap: 1rem; max-width: 450px;">
                         <!-- Opção Móvel -->
                         <div class="sidebar-option" id="sidebar-option-mobile" data-mode="mobile">
-                            <i class="bi bi-layout-sidebar" style="font-size: 1.3rem; display: block; margin-bottom: 0.4rem; color: #6366f1;"></i>
+                            <i class="bi bi-layout-sidebar" style="font-size: 1.3rem; display: block; margin-bottom: 0.4rem; color: var(--primary-color);"></i>
                             <span style="font-size: 0.8rem;">Menu Móvel (Padrão)</span>
                         </div>
                         <!-- Opção Fixa Estendida -->
                         <div class="sidebar-option" id="sidebar-option-fixed" data-mode="fixed">
-                            <i class="bi bi-layout-sidebar-inset" style="font-size: 1.3rem; display: block; margin-bottom: 0.4rem; color: #6366f1;"></i>
+                            <i class="bi bi-layout-sidebar-inset" style="font-size: 1.3rem; display: block; margin-bottom: 0.4rem; color: var(--primary-color);"></i>
                             <span style="font-size: 0.8rem;">Fixa Estendida</span>
                         </div>
                     </div>

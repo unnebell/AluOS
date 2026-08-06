@@ -18,8 +18,8 @@
         }
 
         .proposta-kpi-card {
-            background-color: #ffffff;
-            border: 1px solid #e2e8f0;
+            background-color: var(--card-bg, #ffffff);
+            border: 1px solid var(--border-color, #e2e8f0);
             border-radius: 8px;
             padding: 0.85rem 1.25rem;
             display: flex;
@@ -31,7 +31,7 @@
         .proposta-kpi-label {
             font-size: 0.75rem;
             font-weight: 700;
-            color: #0f172a;
+            color: var(--text-muted, #64748b);
             text-transform: uppercase;
             letter-spacing: 0.05em;
         }
@@ -39,7 +39,7 @@
         .proposta-kpi-value {
             font-size: 1.15rem;
             font-weight: 700;
-            color: #1e293b;
+            color: var(--text-main, #1e293b);
         }
 
         .value-fechadas { color: #16a34a; }
@@ -54,8 +54,8 @@
         }
 
         .proposta-card {
-            background-color: #ffffff;
-            border: 1px solid #e2e8f0;
+            background-color: var(--card-bg, #ffffff);
+            border: 1px solid var(--border-color, #e2e8f0);
             border-radius: 12px;
             padding: 1.5rem;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
@@ -66,21 +66,21 @@
         }
 
         .proposta-card:hover {
-            border-color: #cbd5e1;
+            border-color: var(--primary-color, #cbd5e1);
         }
 
         .proposta-card-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid #f1f5f9;
+            border-bottom: 1px solid var(--border-color, #f1f5f9);
             padding-bottom: 0.75rem;
         }
 
         .proposta-codigo {
             font-size: 1.1rem;
             font-weight: 700;
-            color: #0f172a;
+            color: var(--text-main, #0f172a);
         }
 
         /* Badges de Status da Proposta */
@@ -121,13 +121,13 @@
 
         .financeiro-label {
             font-size: 0.75rem;
-            color: #0f172a;
+            color: var(--text-muted, #64748b);
             font-weight: 600;
         }
 
         .financeiro-value {
             font-size: 0.9rem;
-            color: #334155;
+            color: var(--text-main, #334155);
             font-weight: 600;
         }
 
@@ -135,7 +135,7 @@
         .progress-container {
             width: 100%;
             height: 6px;
-            background-color: #f1f5f9;
+            background-color: var(--border-color, #e2e8f0);
             border-radius: 10px;
             overflow: hidden;
             margin-top: 0.25rem;
@@ -158,8 +158,8 @@
 
         .itens-titulo {
             font-size: 0.75rem;
+            color: var(--text-muted, #64748b);
             font-weight: 700;
-            color: #0f172a;
             text-transform: uppercase;
             letter-spacing: 0.05em;
             margin-bottom: 0.25rem;
@@ -337,24 +337,24 @@
                         <!-- Linha de Prazos e Datas de Entrega (Timeline Minimalista) -->
                         <div style="display: flex; align-items: center; justify-content: space-between; position: relative; margin: 1rem 0.5rem 0.5rem 0.5rem; font-family: 'Outfit', sans-serif;">
                             <!-- Linha conectora de fundo -->
-                            <div style="position: absolute; top: 18px; left: 0; right: 0; height: 1px; background-color: #e2e8f0; z-index: 1;"></div>
+                            <div style="position: absolute; top: 18px; left: 0; right: 0; height: 1px; background-color: var(--border-color, #e2e8f0); z-index: 1;"></div>
                             
                             <!-- Ponto 1: Aceite -->
-                            <div style="position: relative; z-index: 2; background-color: #ffffff; padding-right: 8px; display: flex; flex-direction: column; align-items: flex-start;">
-                                <span style="font-size: 0.65rem; color: #0f172a; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Aceite</span>
-                                <strong style="font-size: 0.8rem; color: #0f172a; margin-top: 6px; display: block;">{{ prop.data_aceite_resumida }}</strong>
+                            <div style="position: relative; z-index: 2; background-color: var(--card-bg, #ffffff); padding-right: 8px; display: flex; flex-direction: column; align-items: flex-start;">
+                                <span style="font-size: 0.65rem; color: var(--text-muted, #64748b); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Aceite</span>
+                                <strong style="font-size: 0.8rem; color: var(--text-main, #0f172a); margin-top: 6px; display: block;">{{ prop.data_aceite_resumida }}</strong>
                             </div>
 
                             <!-- Ponto 2: Material -->
-                            <div style="position: relative; z-index: 2; background-color: #ffffff; padding: 0 12px; display: flex; flex-direction: column; align-items: center; text-align: center;">
-                                <span style="font-size: 0.65rem; color: #0f172a; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Material <span style="font-weight: 500; text-transform: none; color: rgba(15, 23, 42, 0.75);">({{ prop.dias_material }} d.ú.)</span></span>
-                                <strong style="font-size: 0.8rem; color: #0f172a; margin-top: 6px; display: block;">{{ prop.prazo_material_resumido }}</strong>
+                            <div style="position: relative; z-index: 2; background-color: var(--card-bg, #ffffff); padding: 0 12px; display: flex; flex-direction: column; align-items: center; text-align: center;">
+                                <span style="font-size: 0.65rem; color: var(--text-muted, #64748b); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Material <span style="font-weight: 500; text-transform: none; color: var(--text-muted, rgba(15, 23, 42, 0.75));">({{ prop.dias_material }} d.ú.)</span></span>
+                                <strong style="font-size: 0.8rem; color: var(--text-main, #0f172a); margin-top: 6px; display: block;">{{ prop.prazo_material_resumido }}</strong>
                             </div>
 
                             <!-- Ponto 3: Instalação -->
-                            <div style="position: relative; z-index: 2; background-color: #ffffff; padding-left: 8px; display: flex; flex-direction: column; align-items: flex-end; text-align: right;">
-                                <span style="font-size: 0.65rem; color: #0f172a; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Instalação <span style="font-weight: 500; text-transform: none; color: rgba(15, 23, 42, 0.75);">({{ prop.dias_instalacao }} d.ú.)</span></span>
-                                <strong style="font-size: 0.8rem; color: #0f172a; margin-top: 6px; display: block;">Até {{ prop.data_final_resumida }}</strong>
+                            <div style="position: relative; z-index: 2; background-color: var(--card-bg, #ffffff); padding-left: 8px; display: flex; flex-direction: column; align-items: flex-end; text-align: right;">
+                                <span style="font-size: 0.65rem; color: var(--text-muted, #64748b); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">Instalação <span style="font-weight: 500; text-transform: none; color: var(--text-muted, rgba(15, 23, 42, 0.75));">({{ prop.dias_instalacao }} d.ú.)</span></span>
+                                <strong style="font-size: 0.8rem; color: var(--text-main, #0f172a); margin-top: 6px; display: block;">Até {{ prop.data_final_resumida }}</strong>
                             </div>
                         </div>
                     {% endif %}
@@ -364,7 +364,7 @@
                         <span class="itens-titulo">Categorias</span>
                         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.35rem;">
                             {% for item in prop.itens %}
-                                <span style="background-color: #f1f5f9; color: #475569; padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.8rem; font-weight: 500; font-family: 'Outfit', sans-serif; border: 1px solid #e2e8f0;">
+                                <span style="background-color: var(--bg-color, #f1f5f9); color: var(--text-main, #475569); padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.8rem; font-weight: 500; font-family: 'Outfit', sans-serif; border: 1px solid var(--border-color, #e2e8f0);">
                                     {{ item.nome }}
                                 </span>
                             {% empty %}
@@ -712,7 +712,7 @@
                     <span id="modalHeaderSubtitle" style="font-size: 0.7rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 2px;">Editar Proposta</span>
                     <h3 id="modalCodigo" style="font-size: 1.35rem; font-weight: 800; color: #0f172a; margin: 0; font-family: 'Outfit', sans-serif;"></h3>
                     <div id="containerInputCodigo" style="display: none; margin-top: 4px;">
-                        <input type="text" id="editCodigo" name="codigo" placeholder="Código da Proposta (ex: 158K_26)" style="height: 38px !important; width: 250px !important; border: 1px solid #cbd5e1 !important; border-radius: 8px !important; padding: 0.45rem 0.75rem !important; font-family: 'Outfit', sans-serif !important; font-size: 0.9rem !important; font-weight: 700 !important; color: #0f172a !important; outline: none !important; box-sizing: border-box !important; background-color: #ffffff !important;">
+                        <input type="text" id="editCodigo" name="codigo" placeholder="Código da Proposta (ex: 158K_26)" style="height: 38px !important; width: 250px !important; border: 1px solid var(--border-color, #cbd5e1) !important; border-radius: 8px !important; padding: 0.45rem 0.75rem !important; font-family: 'Outfit', sans-serif !important; font-size: 0.9rem !important; font-weight: 700 !important; color: var(--text-main, #0f172a) !important; outline: none !important; box-sizing: border-box !important; background-color: var(--bg-color, #ffffff) !important;">
                     </div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
@@ -967,7 +967,7 @@
                     
                     <!-- Input para nova categoria -->
                     <div style="display: flex; gap: 0.5rem; width: 100%;">
-                        <input type="text" id="inputNovaCategoria" placeholder="Escreva uma categoria (ex: Vidros, Alumínio, Portão...)" style="flex: 1; height: 38px !important; border: 1px solid #cbd5e1 !important; border-radius: 8px !important; background-color: #ffffff !important; padding: 0.45rem 0.75rem !important; font-family: 'Outfit', sans-serif !important; font-size: 0.8rem !important; color: #0f172a !important; outline: none !important; box-sizing: border-box !important;">
+                        <input type="text" id="inputNovaCategoria" placeholder="Escreva uma categoria (ex: Vidros, Alumínio, Portão...)" style="flex: 1; height: 38px !important; border: 1px solid var(--border-color, #cbd5e1) !important; border-radius: 8px !important; background-color: var(--bg-color, #ffffff) !important; padding: 0.45rem 0.75rem !important; font-family: 'Outfit', sans-serif !important; font-size: 0.8rem !important; color: var(--text-main, #0f172a) !important; outline: none !important; box-sizing: border-box !important;">
                         <button type="button" id="btnAdicionarCategoria" class="btn-erp" style="height: 38px; padding: 0 1rem; background-color: #0f172a; color: #ffffff; border-color: #0f172a; font-weight: 600; font-size: 0.8rem; cursor: pointer; border-radius: 8px; font-family: 'Outfit', sans-serif;">Adicionar</button>
                     </div>
                     
