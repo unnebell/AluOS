@@ -516,7 +516,7 @@ html.sidebar-fixed-mode .logout-label {
 }
 
 /* 1. Forçar fundos escuros em todas as divs, sections, headers, asides e cards */
-[data-theme="dark"] div:not(.custom-modal-backdrop):not(.modal-backdrop):not(.custom-modal), 
+[data-theme="dark"] div:not(.custom-modal-backdrop):not(.modal-backdrop):not(.custom-modal):not([id*="modal"]):not(.theme-preview-dot), 
 [data-theme="dark"] section,
 [data-theme="dark"] article,
 [data-theme="dark"] aside,
@@ -537,8 +537,8 @@ html.sidebar-fixed-mode .logout-label {
 }
 
 /* Forçar fundos escuros em botões, preview de temas, cabeçalhos de tabelas e caixas secundárias inativas */
-[data-theme="dark"] .theme-option,
-[data-theme="dark"] .sidebar-option,
+[data-theme="dark"] .theme-option:not(.selected),
+[data-theme="dark"] .sidebar-option:not(.selected),
 [data-theme="dark"] .btn-back,
 [data-theme="dark"] .btn-action-outline,
 [data-theme="dark"] .btn-erp,
