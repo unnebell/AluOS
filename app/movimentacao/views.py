@@ -420,7 +420,7 @@ def confirmar_entrada(request):
                         descricao_item = item.get('descricao', '').strip()
                         unidade_item = item.get('unidade', 'un').strip()
                         try:
-                            preco_custo_val = Decimal(str(item.get('preco_custo', 0)))
+                            preco_custo_val = Decimal(str(item.get('preco_custo', 0))).quantize(Decimal('0.01'))
                         except Exception:
                             preco_custo_val = Decimal('0.00')
                         preco_venda_val = (preco_custo_val * Decimal('2.5')).quantize(Decimal('0.01'))
@@ -462,7 +462,7 @@ def confirmar_entrada(request):
                         data_nf=data_nf,
                         data_contabil=timezone.localdate(),
                         data_lancamento=timezone.localdate(),
-                        valor=Decimal(str(item.get('preco_custo', 0))) * quantidade
+                        valor=(Decimal(str(item.get('preco_custo', 0))) * quantidade).quantize(Decimal('0.01'))
                     )
                     mov.save()  # O save já atualiza a quantidade do produto e salva
                     movimentacoes_criadas.append(mov)
