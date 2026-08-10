@@ -552,12 +552,12 @@ html.sidebar-fixed-mode .logout-label {
     color: #ffffff !important;
 }
 
-/* Estilo para itens ativos/selecionados: Fundo escuro realçado com a cor primária (sem branco) */
+/* Estilo para itens ativos/selecionados no dark mode: borda com cor primária + bg sutil */
 [data-theme="dark"] .theme-option.selected,
 [data-theme="dark"] .sidebar-option.selected {
     border-color: var(--primary-color) !important;
-    background-color: color-mix(in srgb, var(--primary-color) 20%, #1e293b) !important;
-    background: color-mix(in srgb, var(--primary-color) 20%, #1e293b) !important;
+    background-color: color-mix(in srgb, var(--primary-color) 20%, var(--card-bg)) !important;
+    background: color-mix(in srgb, var(--primary-color) 20%, var(--card-bg)) !important;
     color: #ffffff !important;
 }
 
@@ -603,13 +603,19 @@ html.sidebar-fixed-mode .logout-label {
 [data-theme="dark"] .clickable-row:hover,
 [data-theme="dark"] .erp-table tbody tr:hover,
 [data-theme="dark"] .dropdown-item:hover,
-[data-theme="dark"] .sidebar-option:hover,
-[data-theme="dark"] .theme-option:hover,
 [data-theme="dark"] .nav-link:hover .icon-box,
 [data-theme="dark"] .nav-link.active .icon-box {
     background-color: #334155 !important;
     color: #ffffff !important;
     border-color: #475569 !important;
+}
+
+/* Hover minimalista para cards de tema e sidebar no dark mode */
+[data-theme="dark"] .sidebar-option:hover,
+[data-theme="dark"] .theme-option:hover {
+    border-color: var(--primary-color) !important;
+    background-color: color-mix(in srgb, var(--primary-color) 15%, var(--card-bg)) !important;
+    color: #ffffff !important;
 }
 
 /* Animação suave e glow com a cor primária para a zona de XML */
